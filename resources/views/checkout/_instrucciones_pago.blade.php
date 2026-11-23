@@ -16,9 +16,15 @@
                 <div><div class="small text-muted">{{ __('Forma de pago') }}</div><div class="fs-5 fw-bold">{{ $paymentMethod->name }}</div></div>
             @endif
         </div>
+        @php $conCuentas = \App\Support\Pagos::pideComprobante($paymentMethod) && \App\Models\BankAccount::where('is_active', true)->exists(); @endphp
+        @if($conCuentas)
+            @include('checkout._cuentas_bancarias')
+        @endif
         @if($paymentMethod && trim((string) $paymentMethod->description) !== '')
             <div class="p-3 mb-2" style="background:#fff; border-radius:10px; white-space: pre-line;">{{ trim($paymentMethod->description) }}</div>
             <p class="small mb-0">{{ __('Usa tu número de pedido como referencia. Cuando confirmemos el pago te avisaremos por correo.') }}</p>
+        @elseif($conCuentas)
+            <p class="small mb-0">{{ __('Usa tu número de pedido como referencia. Luego sube tu comprobante en Mi cuenta → Mis pedidos.') }}</p>
         @else
             <p class="small mb-0">{{ __('Te enviamos un correo con el detalle de tu pedido. Cuando confirmemos el pago te avisaremos.') }}</p>
         @endif

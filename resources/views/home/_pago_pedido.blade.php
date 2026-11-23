@@ -44,7 +44,7 @@
 
             <h6 class="fw-bold mb-2" style="color:#0b5f69;">{{ __('Siguiente paso: paga y sube tu comprobante') }}</h6>
             <ol class="small ps-3 mb-2">
-                <li>{{ __('Transfiere o deposita :total a nuestra cuenta, usando tu número de pedido :numero como referencia.', ['total' => 'Q' . number_format((float) $order->total(), 2), 'numero' => $order->number]) }}</li>
+                <li>{{ __('Transfiere o deposita :total a una de nuestras cuentas, usando tu número de pedido :numero como referencia.', ['total' => 'Q' . number_format((float) $order->total(), 2), 'numero' => $order->number]) }}</li>
                 <li>{{ __('Toma una foto o captura del comprobante (o descarga el PDF de tu banco).') }}</li>
                 <li>{{ __('Presiona "Ya transferí", adjúntalo y escribe el número de boleta.') }}</li>
                 <li>{{ __('Revisamos el pago y te avisamos por correo. Luego preparamos tu pedido.') }}</li>
@@ -55,11 +55,11 @@
                     {{ __('Ya transferí — subir comprobante') }}
                 </button>
                 <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#datos-{{ $order->id }}">
-                    {{ __('Ver datos para pagar') }}
+                    {{ __('Cuentas para pagar') }}
                 </button>
             </div>
 
-            <div class="collapse" id="datos-{{ $order->id }}">
+            <div class="collapse {{ $comprobantes->isEmpty() ? 'show' : '' }}" id="datos-{{ $order->id }}">
                 @include('checkout._instrucciones_pago', ['order' => $order, 'paymentMethod' => $metodoPago])
             </div>
 

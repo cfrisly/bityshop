@@ -94,6 +94,8 @@ Route::group(['prefix' => 'payment/braintree', 'as' => 'payment.braintree.'], fu
 Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['auth', 'acl']], function () {
    Route::resource('logo', \App\Http\Controllers\Admin\LogoController::class)->except('show');
    Route::resource('gift-card', \App\Http\Controllers\Admin\GiftCardController::class)->only(['index', 'create', 'store', 'show']);
+   // Cuentas bancarias: solo con los permisos "bank accounts" (rol gerente)
+   Route::resource('bank-account', \App\Http\Controllers\Admin\BankAccountController::class)->except('show');
 });
 
 // Tarjetas de regalo: autorizar/rechazar solo con el permiso de gerente; anular con permiso de edición

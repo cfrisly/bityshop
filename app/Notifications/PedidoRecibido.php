@@ -40,6 +40,14 @@ class PedidoRecibido extends Notification
             $mail->line(__('No tienes nada que pagar: el total lo cubrió tu tarjeta de regalo.'));
         } elseif ($this->metodo) {
             $mail->line(__('Forma de pago: :metodo', ['metodo' => $this->metodo->name]));
+            if (\App\Support\Pagos::pideComprobante($this->metodo)) {
+                foreach (\App\Models\BankAccount::activasPorMoneda() as $moneda => $cuentas) {
+                    $mail->line('**' . ($moneda === 'USD' ? __('Cuentas en dólares (US$)') : __('Cuentas en quetzales (Q)')) . '**');
+                    foreach ($cuentas as $c) {
+                        $mail->line('• ' . $c->bank_name . ' · ' . __('Cuenta :tipo', ['tipo' => mb_strtolower($c->tipoTexto())]) . ' · **' . $c->number . '** · ' . __('A nombre de: :titular', ['titular' => $c->holder]));
+                    }
+                }
+            }
             if (trim((string) $this->metodo->description) !== '') {
                 foreach (preg_split('/\R/', trim($this->metodo->description)) as $linea) {
                     if (trim($linea) !== '') {
@@ -48,6 +56,10 @@ class PedidoRecibido extends Notification
                 }
                 $mail->line(__('Usa tu número de pedido **:numero** como referencia del pago.', ['numero' => $order->number]));
             }
+        }
+
+        if ($total > 0.004 && \App\Support\Pagos::pideComprobante($this->metodo)) {
+            $mail->line(__('Cuando hayas pagado, sube tu comprobante en Mi cuenta → Mis pedidos.'));
         }
 
         return $mail

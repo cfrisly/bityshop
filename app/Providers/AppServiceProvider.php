@@ -68,6 +68,10 @@ class AppServiceProvider extends ServiceProvider
                     ->data('icon', 'promotion')
                     ->activateOnUrls('/admin/gift-card*')
                     ->allowIfUserCan('list gift cards');
+                $shop->addSubItem('bank_accounts', __('Cuentas bancarias'), ['route' => 'tienda.admin.bank-account.index'])
+                    ->data('icon', 'payment')
+                    ->activateOnUrls('/admin/bank-account*')
+                    ->allowIfUserCan('list bank accounts');
             }
             if ($menu && $settings = $menu->getItem('settings_group')) {
                 $settings->addSubItem('logos', __('Logos de temporada'), ['route' => 'tienda.admin.logo.index'])

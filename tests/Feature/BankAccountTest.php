@@ -1,0 +1,111 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BankAccount;
+use App\Notifications\CuentaBancariaModificada;
+use App\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Konekt\Acl\Models\RoleProxy;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+use Vanilo\Payment\Models\PaymentMethod;
+
+class BankAccountTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function usuario(string $email, array $roles = [], string $tipo = 'admin'): User
+    {
+        $u = User::create(['name' => 'Usuario ' . $email, 'email' => $email, 'password' => bcrypt('secreta123'), 'type' => $roles ? $tipo : 'client']);
+        $u->email_verified_at = now();
+        $u->save();
+        foreach ($roles as $rol) {
+            $u->assignRole(RoleProxy::firstOrCreate(['name' => $rol]));
+        }
+
+        return $u;
+    }
+
+    private function datos(array $cambios = []): array
+    {
+        return $cambios + ['bank_name' => 'Banco Industrial', 'account_type' => 'monetaria', 'currency' => 'GTQ', 'number' => '123-456789-0', 'holder' => 'BityShop, S.A.', 'is_active' => 1];
+    }
+
+    #[Test]
+    public function la_migracion_deja_ejemplos_ocultos_en_quetzales_y_dolares()
+    {
+        $this->assertSame(3, BankAccount::count());
+        $this->assertSame(0, BankAccount::where('is_active', true)->count());
+        $this->assertEqualsCanonicalizing(['GTQ', 'USD'], BankAccount::pluck('currency')->unique()->values()->all());
+    }
+
+    #[Test]
+    public function solo_el_gerente_puede_ver_y_cambiar_las_cuentas()
+    {
+        Notification::fake();
+        $admin = $this->usuario('admin@example.com', ['admin']);
+        $cliente = $this->usuario('cliente@example.com');
+        $gerente = $this->usuario('gerente@example.com', ['gerente']);
+        $otroGerente = $this->usuario('gerente2@example.com', ['gerente']);
+        $cuenta = BankAccount::first();
+
+        foreach ([$admin, $cliente] as $u) {
+            $this->actingAs($u)->get(route('tienda.admin.bank-account.index'))->assertForbidden();
+            $this->actingAs($u)->post(route('tienda.admin.bank-account.store'), $this->datos())->assertForbidden();
+            $this->actingAs($u)->put(route('tienda.admin.bank-account.update', $cuenta), $this->datos(['number' => '999']))->assertForbidden();
+            $this->actingAs($u)->delete(route('tienda.admin.bank-account.destroy', $cuenta))->assertForbidden();
+        }
+        $this->assertSame(3, BankAccount::count());
+        $this->assertNotSame('999', $cuenta->fresh()->number);
+
+        $this->actingAs($gerente)->get(route('tienda.admin.bank-account.index'))->assertOk()->assertSee('Cuentas en Quetzales (Q)');
+        $this->actingAs($gerente)->post(route('tienda.admin.bank-account.store'), $this->datos(['currency' => 'USD', 'number' => '555-000111-2']))->assertRedirect();
+        $nueva = BankAccount::where('number', '555-000111-2')->firstOrFail();
+        $this->assertSame($gerente->id, (int) $nueva->created_by);
+        Notification::assertSentTo($otroGerente, CuentaBancariaModificada::class);
+        Notification::assertNotSentTo($gerente, CuentaBancariaModificada::class);
+    }
+
+    #[Test]
+    public function el_numero_de_cuenta_solo_acepta_numeros_guiones_y_espacios()
+    {
+        $gerente = $this->usuario('gerente@example.com', ['gerente']);
+        $this->actingAs($gerente)->post(route('tienda.admin.bank-account.store'), $this->datos(['number' => '<script>1</script>']))
+            ->assertSessionHasErrors('number');
+    }
+
+    #[Test]
+    public function el_cliente_ve_las_cuentas_activas_en_quetzales_y_dolares_al_pagar_por_transferencia()
+    {
+        Notification::fake();
+        BankAccount::query()->delete();
+        BankAccount::create($this->datos(['number' => '111-111111-1']));
+        BankAccount::create($this->datos(['currency' => 'USD', 'bank_name' => 'BAM', 'number' => '222-222222-2']));
+        BankAccount::create($this->datos(['number' => '333-333333-3', 'is_active' => false]));
+
+        $cliente = $this->usuario('cliente@example.com');
+        $pago = PaymentMethod::create(['name' => 'Transferencia Bancaria', 'gateway' => 'null', 'is_enabled' => true]);
+        $this->actingAs($cliente)->post(route('gift-cards.buy'), ['monto' => 250, 'paymentMethod' => $pago->id])
+            ->assertOk()->assertSee('111-111111-1')->assertSee('222-222222-2')->assertDontSee('333-333333-3');
+
+        $this->actingAs($cliente)->get(route('home', ['section' => 'orders']))
+            ->assertOk()
+            ->assertSee('Cuentas en quetzales (Q)')
+            ->assertSee('Cuentas en dólares (US$)')
+            ->assertSee('222-222222-2')
+            ->assertDontSee('333-333333-3');
+    }
+
+    #[Test]
+    public function contra_entrega_no_muestra_cuentas()
+    {
+        Notification::fake();
+        BankAccount::query()->update(['is_active' => true]);
+        $cliente = $this->usuario('cliente@example.com');
+        $pago = PaymentMethod::create(['name' => 'Pago contra entrega', 'gateway' => 'null', 'is_enabled' => true]);
+        $this->actingAs($cliente)->post(route('gift-cards.buy'), ['monto' => 250, 'paymentMethod' => $pago->id])
+            ->assertOk()->assertDontSee('000-000000-0');
+    }
+}
