@@ -11,7 +11,7 @@
             <x-slot:title>{{ __('Emitir tarjeta de regalo') }}</x-slot:title>
 
             <div class="alert alert-info">
-                {{ __('La tarjeta quedará PENDIENTE DE AUTORIZACIÓN y no se podrá usar hasta que un gerente la autorice. Quien la emite no puede autorizarla.') }}
+                {{ __('La tarjeta quedará PENDIENTE DE AUTORIZACIÓN y no se podrá usar hasta que otra persona autorizada (gerente, administrador o superusuario) la autorice. Quien la emite no puede autorizarla.') }}
             </div>
 
             <div class="row g-3">

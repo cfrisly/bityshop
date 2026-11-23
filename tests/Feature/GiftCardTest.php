@@ -78,12 +78,12 @@ class GiftCardTest extends TestCase
     }
 
     #[Test]
-    public function quien_emite_no_puede_autorizar_y_un_admin_sin_rol_gerente_tampoco()
+    public function quien_emite_no_puede_autorizar_pero_otro_admin_si()
     {
         Notification::fake();
         $admin = $this->usuario('admin1@example.com', ['admin']);
         $otroAdmin = $this->usuario('admin2@example.com', ['admin']);
-        $gerente = $this->usuario('gerente@example.com', ['gerente']);
+        $vendedor = $this->usuario('vendedor@example.com', ['vendedor']);
 
         $this->actingAs($admin)->post(route('tienda.admin.gift-card.store'), [
             'monto' => 100, 'recipient_name' => 'Marta', 'recipient_email' => 'marta@example.com', 'issue_reason' => 'Compensación por pedido dañado',
@@ -92,14 +92,14 @@ class GiftCardTest extends TestCase
         $this->assertSame(GiftCard::PENDIENTE_AUTORIZACION, $card->status);
 
         $this->actingAs($admin)->post(route('tienda.admin.gift-card.approve', $card))->assertForbidden();
-        $this->actingAs($otroAdmin)->post(route('tienda.admin.gift-card.approve', $card))->assertForbidden();
+        $this->actingAs($vendedor)->post(route('tienda.admin.gift-card.approve', $card))->assertForbidden();
         $this->assertSame(GiftCard::PENDIENTE_AUTORIZACION, $card->fresh()->status);
 
-        $this->actingAs($gerente)->post(route('tienda.admin.gift-card.approve', $card))->assertRedirect();
+        $this->actingAs($otroAdmin)->post(route('tienda.admin.gift-card.approve', $card))->assertRedirect();
         $card->refresh();
         $this->assertSame(GiftCard::ACTIVA, $card->status);
         $this->assertEquals(100, $card->balance);
-        $this->assertSame($gerente->id, (int) $card->approved_by);
+        $this->assertSame($otroAdmin->id, (int) $card->approved_by);
     }
 
     #[Test]

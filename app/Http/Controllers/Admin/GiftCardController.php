@@ -61,7 +61,7 @@ class GiftCardController extends Controller
             'message' => ['nullable', 'string', 'max:300'],
             'issue_reason' => ['required', 'string', 'min:5', 'max:500'],
         ], [
-            'issue_reason.required' => __('Indica el motivo de la emisión (el gerente lo verá al autorizar).'),
+            'issue_reason.required' => __('Indica el motivo de la emisión (quien autorice lo verá).'),
             'issue_reason.min' => __('Describe un poco más el motivo de la emisión.'),
         ]);
 
@@ -84,7 +84,7 @@ class GiftCardController extends Controller
             Notification::send($gerentes, new TarjetaPendienteAutorizacion($card));
         }
 
-        flash()->info(__('La tarjeta :codigo quedó pendiente de autorización de un gerente.', ['codigo' => $card->codigoOculto()]));
+        flash()->info(__('La tarjeta :codigo quedó pendiente de autorización (gerente, administrador o superusuario).', ['codigo' => $card->codigoOculto()]));
 
         return redirect()->route('tienda.admin.gift-card.show', $card);
     }
@@ -163,10 +163,10 @@ class GiftCardController extends Controller
             return __('Esta tarjeta no está pendiente de autorización.');
         }
         if (!$user->can(self::PERMISO_AUTORIZAR)) {
-            return __('Solo un gerente o el superusuario puede autorizar tarjetas de regalo.');
+            return __('Solo un gerente, administrador o superusuario puede autorizar tarjetas de regalo.');
         }
         if ((int) $card->issued_by === (int) $user->id) {
-            return __('No puedes autorizar una tarjeta que tú mismo emitiste. Otro gerente la tiene que autorizar.');
+            return __('No puedes autorizar una tarjeta que tú mismo emitiste. Otra persona autorizada la tiene que autorizar.');
         }
 
         return null;

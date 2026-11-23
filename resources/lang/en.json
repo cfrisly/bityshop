@@ -204,7 +204,6 @@
     "Imágenes del producto": "Product images",
     "Inactivo": "Inactive",
     "Indica desde qué fecha se muestra.": "Enter the start date.",
-    "Indica el motivo de la emisión (el gerente lo verá al autorizar).": "Enter the reason for issuing it (the manager will see it when approving).",
     "Indica el nombre de quien recibe.": "Enter the recipient's name.",
     "Indica hasta qué fecha se muestra.": "Enter the end date.",
     "Indica por qué no se autoriza.": "Enter why it is not approved.",
@@ -221,10 +220,8 @@
     "La imagen pesa :mb MB. El máximo es 2 MB.": "The image is :mb MB. The maximum is 2 MB.",
     "La tarjeta :codigo fue anulada.": "Card :codigo was voided.",
     "La tarjeta :codigo no fue autorizada.": "Card :codigo was not approved.",
-    "La tarjeta :codigo quedó pendiente de autorización de un gerente.": "Card :codigo is waiting for a manager's approval.",
     "La tarjeta de regalo de :monto para :nombre se activará cuando confirmemos tu pago, y la enviaremos por correo con su código.": "The :monto gift card for :nombre will be activated once we confirm your payment, and we'll email it with its code.",
     "La tarjeta deja de poder usarse y su saldo se pierde. Queda registrado quién la anuló.": "The card can no longer be used and its balance is lost. Who voided it is recorded.",
-    "La tarjeta quedará PENDIENTE DE AUTORIZACIÓN y no se podrá usar hasta que un gerente la autorice. Quien la emite no puede autorizarla.": "The card will be PENDING APPROVAL and can't be used until a manager approves it. Whoever issues it can't approve it.",
     "Llega el :fecha": "Arrives :fecha",
     "Llega entre :desde y :hasta": "Arrives between :desde and :hasta",
     "Lo + nuevo": "What's new",
@@ -268,7 +265,6 @@
     "No encontramos una tarjeta de regalo con ese código.": "We couldn't find a gift card with that code.",
     "No hay logo activo: la tienda muestra el nombre \":nombre\". Sube un logo principal.": "There is no active logo: the store shows the name \":nombre\". Upload a main logo.",
     "No hay tarjetas de regalo.": "There are no gift cards.",
-    "No puedes autorizar una tarjeta que tú mismo emitiste. Otro gerente la tiene que autorizar.": "You can't approve a card you issued yourself. Another manager has to approve it.",
     "No tienes nada que pagar": "You have nothing to pay",
     "No tienes nada que pagar: el total lo cubrió tu tarjeta de regalo.": "You have nothing to pay: your gift card covered the total.",
     "No vence": "Doesn't expire",
@@ -595,5 +591,9 @@
     "Ahorro": "Savings",
     "Transfiere o deposita :total a una de nuestras cuentas, usando tu número de pedido :numero como referencia.": "Transfer or deposit :total to one of our accounts, using your order number :numero as the reference.",
     "Solo los roles con permiso \"bank accounts\" (por defecto Superusuario, Admin y Gerente) pueden ver y cambiar esta página.": "Only roles with the \"bank accounts\" permission (Superuser, Admin and Manager by default) can view and change this page.",
-    "Solo un gerente o el superusuario puede autorizar tarjetas de regalo.": "Only a manager or the superuser can authorize gift cards."
+    "La tarjeta quedará PENDIENTE DE AUTORIZACIÓN y no se podrá usar hasta que otra persona autorizada (gerente, administrador o superusuario) la autorice. Quien la emite no puede autorizarla.": "The card will be PENDING AUTHORIZATION and can't be used until another authorized person (manager, administrator or superuser) approves it. Whoever issues it can't approve it.",
+    "Indica el motivo de la emisión (quien autorice lo verá).": "Give the reason for issuing it (the approver will see it).",
+    "La tarjeta :codigo quedó pendiente de autorización (gerente, administrador o superusuario).": "Card :codigo is pending authorization (manager, administrator or superuser).",
+    "Solo un gerente, administrador o superusuario puede autorizar tarjetas de regalo.": "Only a manager, administrator or superuser can authorize gift cards.",
+    "No puedes autorizar una tarjeta que tú mismo emitiste. Otra persona autorizada la tiene que autorizar.": "You can't authorize a card you issued yourself. Another authorized person has to approve it."
 }

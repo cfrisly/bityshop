@@ -613,7 +613,6 @@
     "Inactives only": "Solo inactivos",
     "Inactivo": "Inactivo",
     "Indica desde qué fecha se muestra.": "Indica desde qué fecha se muestra.",
-    "Indica el motivo de la emisión (el gerente lo verá al autorizar).": "Indica el motivo de la emisión (el gerente lo verá al autorizar).",
     "Indica el nombre de quien recibe.": "Indica el nombre de quien recibe.",
     "Indica hasta qué fecha se muestra.": "Indica hasta qué fecha se muestra.",
     "Indica por qué no se autoriza.": "Indica por qué no se autoriza.",
@@ -652,10 +651,8 @@
     "La imagen pesa :mb MB. El máximo es 2 MB.": "La imagen pesa :mb MB. El máximo es 2 MB.",
     "La tarjeta :codigo fue anulada.": "La tarjeta :codigo fue anulada.",
     "La tarjeta :codigo no fue autorizada.": "La tarjeta :codigo no fue autorizada.",
-    "La tarjeta :codigo quedó pendiente de autorización de un gerente.": "La tarjeta :codigo quedó pendiente de autorización de un gerente.",
     "La tarjeta de regalo de :monto para :nombre se activará cuando confirmemos tu pago, y la enviaremos por correo con su código.": "La tarjeta de regalo de :monto para :nombre se activará cuando confirmemos tu pago, y la enviaremos por correo con su código.",
     "La tarjeta deja de poder usarse y su saldo se pierde. Queda registrado quién la anuló.": "La tarjeta deja de poder usarse y su saldo se pierde. Queda registrado quién la anuló.",
-    "La tarjeta quedará PENDIENTE DE AUTORIZACIÓN y no se podrá usar hasta que un gerente la autorice. Quien la emite no puede autorizarla.": "La tarjeta quedará PENDIENTE DE AUTORIZACIÓN y no se podrá usar hasta que un gerente la autorice. Quien la emite no puede autorizarla.",
     "Language": "Idioma",
     "Language:": "Idioma:",
     "Last known status is:": "Último estado conocido:",
@@ -804,7 +801,6 @@
     "No parent": "Sin categoría superior",
     "No products were found by the given name": "No se encontraron productos con ese nombre",
     "No products were found by the given SKU": "No se encontraron productos con ese SKU",
-    "No puedes autorizar una tarjeta que tú mismo emitiste. Otro gerente la tiene que autorizar.": "No puedes autorizar una tarjeta que tú mismo emitiste. Otro gerente la tiene que autorizar.",
     "No purchase recorded": "No hay compras registradas",
     "no roles": "sin roles",
     "No sales were registered": "No hay ventas registradas",
@@ -1541,5 +1537,9 @@
     "Ahorro": "Ahorro",
     "Transfiere o deposita :total a una de nuestras cuentas, usando tu número de pedido :numero como referencia.": "Transfiere o deposita :total a una de nuestras cuentas, usando tu número de pedido :numero como referencia.",
     "Solo los roles con permiso \"bank accounts\" (por defecto Superusuario, Admin y Gerente) pueden ver y cambiar esta página.": "Solo los roles con permiso \"bank accounts\" (por defecto Superusuario, Admin y Gerente) pueden ver y cambiar esta página.",
-    "Solo un gerente o el superusuario puede autorizar tarjetas de regalo.": "Solo un gerente o el superusuario puede autorizar tarjetas de regalo."
+    "La tarjeta quedará PENDIENTE DE AUTORIZACIÓN y no se podrá usar hasta que otra persona autorizada (gerente, administrador o superusuario) la autorice. Quien la emite no puede autorizarla.": "La tarjeta quedará PENDIENTE DE AUTORIZACIÓN y no se podrá usar hasta que otra persona autorizada (gerente, administrador o superusuario) la autorice. Quien la emite no puede autorizarla.",
+    "Indica el motivo de la emisión (quien autorice lo verá).": "Indica el motivo de la emisión (quien autorice lo verá).",
+    "La tarjeta :codigo quedó pendiente de autorización (gerente, administrador o superusuario).": "La tarjeta :codigo quedó pendiente de autorización (gerente, administrador o superusuario).",
+    "Solo un gerente, administrador o superusuario puede autorizar tarjetas de regalo.": "Solo un gerente, administrador o superusuario puede autorizar tarjetas de regalo.",
+    "No puedes autorizar una tarjeta que tú mismo emitiste. Otra persona autorizada la tiene que autorizar.": "No puedes autorizar una tarjeta que tú mismo emitiste. Otra persona autorizada la tiene que autorizar."
 }
