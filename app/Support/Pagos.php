@@ -33,18 +33,18 @@ class Pagos
      * Pedido completado: los pagos que seguían pendientes se registran como pagados,
      * con quién lo confirmó (queda en el historial de pagos del pedido).
      */
-    public static function marcarPagados($order): void
+    public static function marcarPagados($order, ?string $mensajeFijo = null): void
     {
         $quien = auth()->user()?->name;
         foreach (self::pagosDe($order) as $pago) {
             if (!in_array($pago->status->value(), [PaymentStatus::PENDING, PaymentStatus::AUTHORIZED, PaymentStatus::ON_HOLD, PaymentStatus::PARTIALLY_PAID], true)) {
                 continue;
             }
-            DB::transaction(function () use ($pago, $quien) {
+            DB::transaction(function () use ($pago, $quien, $mensajeFijo) {
                 $anterior = $pago->status->value();
-                $mensaje = $quien
+                $mensaje = $mensajeFijo ?? ($quien
                     ? __('Pago confirmado manualmente por :nombre al completar el pedido', ['nombre' => $quien])
-                    : __('Pago confirmado al completar el pedido');
+                    : __('Pago confirmado al completar el pedido'));
                 $pago->update([
                     'status' => PaymentStatus::PAID,
                     'amount_paid' => $pago->amount,
@@ -74,5 +74,67 @@ class Pagos
             // Si el correo falla (proveedor mal configurado), el pedido igual queda registrado
             report($e);
         }
+    }
+
+    // ---------------------------------------------------------------- comprobantes
+
+    /** ¿Ya está pagado? (todos sus pagos en Pagado) */
+    public static function estaPagado($order): bool
+    {
+        $pagos = self::pagosDe($order);
+
+        return $pagos->isNotEmpty() && $pagos->every(fn ($p) => $p->status->value() === PaymentStatus::PAID);
+    }
+
+    /**
+     * ¿La forma de pago del pedido pide comprobante? Solo las manuales (sin pasarela)
+     * cuyo nombre parece transferencia o depósito (config/tienda.php → comprobante.metodos).
+     * "Pago contra entrega" no pide comprobante.
+     */
+    public static function pideComprobante($metodo): bool
+    {
+        if (!$metodo || $metodo->gateway !== 'null') {
+            return false;
+        }
+        $nombre = mb_strtolower(\Illuminate\Support\Str::ascii($metodo->name));
+        foreach ((array) config('tienda.comprobante.metodos', []) as $palabra) {
+            if ($palabra !== '' && str_contains($nombre, mb_strtolower(\Illuminate\Support\Str::ascii($palabra)))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** ¿El cliente puede subir comprobante para este pedido ahora? */
+    public static function puedeSubirComprobante($order): bool
+    {
+        return in_array($order->status->value(), [\Vanilo\Order\Models\OrderStatus::PENDING, \Vanilo\Order\Models\OrderStatus::PROCESSING], true)
+            && (float) $order->total() > 0.004
+            && !self::estaPagado($order)
+            && self::pideComprobante(self::metodoDe($order));
+    }
+
+    /** Nombre del estado del pedido en el idioma de la tienda */
+    public static function estadoPedido($order): string
+    {
+        return match ($order->status->value()) {
+            'pending' => __('Pendiente'),
+            'processing' => __('En proceso'),
+            'completed' => __('Completado'),
+            'cancelled' => __('Cancelado'),
+            'withdrawn' => __('Retirado'),
+            default => ucfirst($order->status->value()),
+        };
+    }
+
+    public static function colorEstadoPedido($order): string
+    {
+        return match ($order->status->value()) {
+            'completed' => 'success',
+            'processing' => 'info',
+            'cancelled', 'withdrawn' => 'secondary',
+            default => 'warning',
+        };
     }
 }

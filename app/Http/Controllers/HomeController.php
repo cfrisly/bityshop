@@ -33,11 +33,10 @@ class HomeController extends Controller
     {
         $user = Auth::user();
 
-        $orders = $user->orders()
-            //->with('items.products')
-            ->latest()
-            ->take(5)
-            ->get();
+        // Los 5 más recientes y, además, los que siguen pendientes (para que pueda pagarlos o subir el comprobante)
+        $orders = $user->orders()->latest()->take(5)->get()
+            ->merge($user->orders()->where('status', 'pending')->latest()->get())
+            ->unique('id')->sortByDesc('created_at')->values();
 
             $customer = $this->findCustomer($user);
 
@@ -54,6 +53,7 @@ class HomeController extends Controller
             'countries' => CountryProxy::orderBy('name')->get(),
             'favorites' => $user->favoriteProducts()->orderBy('favorites.created_at', 'desc')->get(),
             'giftCards' => GiftCardShopController::tarjetasDe($user),
+            'comprobantes' => \App\Models\PaymentReceipt::whereIn('order_id', $orders->pluck('id'))->latest('id')->get()->groupBy('order_id'),
             'giftCardForm' => app(GiftCardShopController::class)->datosCompra(),
         ]);
     }

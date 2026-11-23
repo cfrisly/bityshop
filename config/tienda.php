@@ -24,4 +24,13 @@ return [
         'dias' => (int) env('RECOGER_DIAS', 1),
     ],
 
+
+    'comprobante' => [
+        // Formas de pago (sin pasarela) que piden subir comprobante en Mi cuenta.
+        // Se buscan estas palabras en el nombre de la forma de pago (sin importar tildes ni mayúsculas).
+        'metodos' => array_filter(array_map('trim', explode(',', env('COMPROBANTE_METODOS', 'transferencia,deposito,banco,bancario,bancaria')))),
+        // Tamaño máximo del archivo en KB
+        'max_kb' => (int) env('COMPROBANTE_MAX_KB', 5120),
+    ],
+
 ];

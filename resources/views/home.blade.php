@@ -430,7 +430,7 @@
 
                             @foreach ($orders as $order)
 
-                                <div class="card mb-4">
+                                <div class="card mb-4" id="pedido-{{ $order->id }}">
 
                                     {{-- CABECERA DEL PEDIDO --}}
                                     <div class="card-header">
@@ -457,8 +457,8 @@
                                             {{-- Estado y botón --}}
                                             <div class="d-flex align-items-center gap-2">
 
-                                                <span class="badge bg-secondary">
-                                                    {{ ucfirst($order->status) }}
+                                                <span class="badge text-bg-{{ \App\Support\Pagos::colorEstadoPedido($order) }}">
+                                                    {{ \App\Support\Pagos::estadoPedido($order) }}
                                                 </span>
 
 
@@ -491,6 +491,9 @@
 
                                     </div>
 
+
+                                    {{-- PAGO: siguiente paso (subir comprobante de transferencia) --}}
+                                    @include('home._pago_pedido', ['comprobantes' => $comprobantes->get($order->id, collect())])
 
                                     {{-- PRODUCTOS DEL PEDIDO --}}
                                     <div class="card-body">

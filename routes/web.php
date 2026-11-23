@@ -17,6 +17,10 @@ Route::post('/orders/{id}/cancel', [
    'cancel'
 ])->name('orders.cancel');
 
+// Comprobantes de transferencia (Mi cuenta → Mis pedidos)
+Route::post('/pedidos/{id}/comprobante', 'ComprobanteController@store')->name('orders.receipt.store');
+Route::get('/comprobantes/{recibo}', 'ComprobanteController@archivo')->name('receipts.file');
+
 Route::get('/search', 'ProductController@search')->name('product.search');
 
 // Tarjetas de regalo
@@ -96,5 +100,7 @@ Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['au
 Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['auth']], function () {
    Route::post('gift-card/{gift_card}/autorizar', [\App\Http\Controllers\Admin\GiftCardController::class, 'approve'])->middleware('acl:approve gift cards')->name('gift-card.approve');
    Route::post('gift-card/{gift_card}/rechazar', [\App\Http\Controllers\Admin\GiftCardController::class, 'reject'])->middleware('acl:approve gift cards')->name('gift-card.reject');
+   Route::post('comprobante/{recibo}/aceptar', [\App\Http\Controllers\Admin\ComprobanteController::class, 'aceptar'])->middleware('acl:edit orders')->name('receipt.accept');
+   Route::post('comprobante/{recibo}/rechazar', [\App\Http\Controllers\Admin\ComprobanteController::class, 'rechazar'])->middleware('acl:edit orders')->name('receipt.reject');
    Route::post('gift-card/{gift_card}/anular', [\App\Http\Controllers\Admin\GiftCardController::class, 'cancel'])->middleware('acl:edit gift cards')->name('gift-card.cancel');
 });
