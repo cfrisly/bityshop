@@ -42,16 +42,17 @@ class BankAccountTest extends TestCase
     }
 
     #[Test]
-    public function solo_el_gerente_puede_ver_y_cambiar_las_cuentas()
+    public function solo_gerente_admin_y_superusuario_pueden_ver_y_cambiar_las_cuentas()
     {
         Notification::fake();
         $admin = $this->usuario('admin@example.com', ['admin']);
+        $sinRol = $this->usuario('vendedor@example.com', ['vendedor']);
         $cliente = $this->usuario('cliente@example.com');
         $gerente = $this->usuario('gerente@example.com', ['gerente']);
         $otroGerente = $this->usuario('gerente2@example.com', ['gerente']);
         $cuenta = BankAccount::first();
 
-        foreach ([$admin, $cliente] as $u) {
+        foreach ([$sinRol, $cliente] as $u) {
             $this->actingAs($u)->get(route('tienda.admin.bank-account.index'))->assertForbidden();
             $this->actingAs($u)->post(route('tienda.admin.bank-account.store'), $this->datos())->assertForbidden();
             $this->actingAs($u)->put(route('tienda.admin.bank-account.update', $cuenta), $this->datos(['number' => '999']))->assertForbidden();
@@ -60,6 +61,7 @@ class BankAccountTest extends TestCase
         $this->assertSame(3, BankAccount::count());
         $this->assertNotSame('999', $cuenta->fresh()->number);
 
+        $this->actingAs($admin)->get(route('tienda.admin.bank-account.index'))->assertOk();
         $this->actingAs($gerente)->get(route('tienda.admin.bank-account.index'))->assertOk()->assertSee('Cuentas en Quetzales (Q)');
         $this->actingAs($gerente)->post(route('tienda.admin.bank-account.store'), $this->datos(['currency' => 'USD', 'number' => '555-000111-2']))->assertRedirect();
         $nueva = BankAccount::where('number', '555-000111-2')->firstOrFail();
@@ -107,5 +109,23 @@ class BankAccountTest extends TestCase
         $pago = PaymentMethod::create(['name' => 'Pago contra entrega', 'gateway' => 'null', 'is_enabled' => true]);
         $this->actingAs($cliente)->post(route('gift-cards.buy'), ['monto' => 250, 'paymentMethod' => $pago->id])
             ->assertOk()->assertDontSee('000-000000-0');
+    }
+
+    #[Test]
+    public function el_superusuario_tiene_todos_los_permisos_y_ve_la_opcion_en_el_menu()
+    {
+        Notification::fake();
+        $super = $this->usuario('super@example.com', [\App\Support\Superusuario::ROL]);
+
+        $this->actingAs($super)->get(route('tienda.admin.bank-account.index'))->assertOk();
+        $this->actingAs($super)->get(route('vanilo.admin.order.index'))->assertOk()->assertSee(route('tienda.admin.bank-account.index'));
+        $this->actingAs($super)->post(route('tienda.admin.bank-account.store'), $this->datos(['number' => '777-777777-7']))->assertRedirect();
+        $this->assertTrue(BankAccount::where('number', '777-777777-7')->exists());
+
+        // Un permiso nuevo que se cree después también lo tiene
+        \Konekt\Acl\Models\PermissionProxy::create(['name' => 'permiso de prueba futuro']);
+        app(\Konekt\Acl\PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->assertTrue($super->fresh()->can('permiso de prueba futuro'));
+        $this->assertTrue($super->fresh()->can('approve gift cards'));
     }
 }

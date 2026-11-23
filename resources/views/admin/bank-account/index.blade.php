@@ -13,7 +13,7 @@
 @section('content')
     <div class="alert alert-info small">
         {{ __('Estas cuentas se muestran al cliente cuando paga por transferencia o depósito: en la página de gracias, en el correo del pedido y en Mi cuenta → Mis pedidos. Solo se muestran las activas.') }}
-        <br><strong>{{ __('Solo los roles con permiso "bank accounts" (por defecto Gerente) pueden ver y cambiar esta página.') }}</strong>
+        <br><strong>{{ __('Solo los roles con permiso "bank accounts" (por defecto Superusuario, Admin y Gerente) pueden ver y cambiar esta página.') }}</strong>
         {{ __('Cada cambio se avisa por correo a los demás autorizados.') }}
     </div>
 

@@ -17,6 +17,15 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         Schema::defaultStringLength(191);
+
+        // Rol "superusuario": tiene todos los permisos, también los que se agreguen en el futuro
+        \Illuminate\Support\Facades\Gate::before(function ($user) {
+            try {
+                return method_exists($user, 'hasRole') && $user->hasRole(\App\Support\Superusuario::ROL) ? true : null;
+            } catch (\Throwable) {
+                return null;
+            }
+        });
         if (Str::startsWith(config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }

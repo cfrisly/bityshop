@@ -79,7 +79,7 @@ class GiftCardController extends Controller
         ]);
 
         // Aviso por correo a los gerentes (menos a quien la emitió)
-        $gerentes = \App\User::all()->filter(fn ($u) => $u->id !== $request->user()->id && $u->is_active && $u->hasPermissionTo(self::PERMISO_AUTORIZAR));
+        $gerentes = \App\User::all()->filter(fn ($u) => $u->id !== $request->user()->id && $u->is_active && $u->can(self::PERMISO_AUTORIZAR));
         if ($gerentes->isNotEmpty()) {
             Notification::send($gerentes, new TarjetaPendienteAutorizacion($card));
         }
@@ -162,8 +162,8 @@ class GiftCardController extends Controller
         if ($card->status !== GiftCard::PENDIENTE_AUTORIZACION) {
             return __('Esta tarjeta no está pendiente de autorización.');
         }
-        if (!$user->hasPermissionTo(self::PERMISO_AUTORIZAR)) {
-            return __('Solo un gerente puede autorizar tarjetas de regalo.');
+        if (!$user->can(self::PERMISO_AUTORIZAR)) {
+            return __('Solo un gerente o el superusuario puede autorizar tarjetas de regalo.');
         }
         if ((int) $card->issued_by === (int) $user->id) {
             return __('No puedes autorizar una tarjeta que tú mismo emitiste. Otro gerente la tiene que autorizar.');

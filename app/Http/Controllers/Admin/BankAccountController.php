@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Admin → Tienda → Cuentas bancarias. Solo quien tenga los permisos "bank accounts"
- * (por defecto el rol gerente). Cada cambio se avisa por correo a los demás autorizados.
+ * (roles superusuario, admin y gerente). Cada cambio se avisa por correo a los demás autorizados.
  */
 class BankAccountController extends Controller
 {
@@ -88,7 +88,7 @@ class BankAccountController extends Controller
             $otros = \App\User::where('id', '!=', $request->user()->id)->get()
                 ->filter(function ($u) {
                     try {
-                        return $u->is_active && $u->hasPermissionTo('list bank accounts');
+                        return $u->is_active && $u->can('list bank accounts');
                     } catch (\Throwable) {
                         return false;
                     }

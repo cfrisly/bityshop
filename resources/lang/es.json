@@ -1509,7 +1509,6 @@
     "Cuentas bancarias": "Cuentas bancarias",
     "+ Nueva cuenta": "+ Nueva cuenta",
     "Estas cuentas se muestran al cliente cuando paga por transferencia o depósito: en la página de gracias, en el correo del pedido y en Mi cuenta → Mis pedidos. Solo se muestran las activas.": "Estas cuentas se muestran al cliente cuando paga por transferencia o depósito: en la página de gracias, en el correo del pedido y en Mi cuenta → Mis pedidos. Solo se muestran las activas.",
-    "Solo los roles con permiso \"bank accounts\" (por defecto Gerente) pueden ver y cambiar esta página.": "Solo los roles con permiso \"bank accounts\" (por defecto Gerente) pueden ver y cambiar esta página.",
     "Cada cambio se avisa por correo a los demás autorizados.": "Cada cambio se avisa por correo a los demás autorizados.",
     "Cuentas en :moneda": "Cuentas en :moneda",
     "No hay cuentas en esta moneda.": "No hay cuentas en esta moneda.",
@@ -1540,5 +1539,7 @@
     "Dólares (US$)": "Dólares (US$)",
     "Monetaria": "Monetaria",
     "Ahorro": "Ahorro",
-    "Transfiere o deposita :total a una de nuestras cuentas, usando tu número de pedido :numero como referencia.": "Transfiere o deposita :total a una de nuestras cuentas, usando tu número de pedido :numero como referencia."
+    "Transfiere o deposita :total a una de nuestras cuentas, usando tu número de pedido :numero como referencia.": "Transfiere o deposita :total a una de nuestras cuentas, usando tu número de pedido :numero como referencia.",
+    "Solo los roles con permiso \"bank accounts\" (por defecto Superusuario, Admin y Gerente) pueden ver y cambiar esta página.": "Solo los roles con permiso \"bank accounts\" (por defecto Superusuario, Admin y Gerente) pueden ver y cambiar esta página.",
+    "Solo un gerente o el superusuario puede autorizar tarjetas de regalo.": "Solo un gerente o el superusuario puede autorizar tarjetas de regalo."
 }

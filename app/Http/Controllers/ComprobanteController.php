@@ -96,7 +96,7 @@ class ComprobanteController extends Controller
             return false;
         }
         try {
-            return $user->hasPermissionTo($permiso);
+            return $user->can($permiso);
         } catch (\Throwable) {
             return false;
         }
