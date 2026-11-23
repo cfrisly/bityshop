@@ -40,6 +40,24 @@ class CartController extends Controller
         return redirect()->route('cart.show');
     }
 
+    /** Aplica una tarjeta de regalo para pagar (se descuenta al confirmar el pedido) */
+    public function applyGiftCard(Request $request)
+    {
+        $request->validate(['tarjeta' => ['required', 'string', 'max:40']]);
+        [$ok, $mensaje] = \App\Support\TarjetasRegalo::aplicar($request->input('tarjeta'));
+
+        return $ok
+            ? redirect()->route('cart.show')->with('tarjeta_ok', $mensaje)
+            : redirect()->route('cart.show')->with('tarjeta_error', $mensaje)->withInput();
+    }
+
+    public function removeGiftCard(string $code)
+    {
+        \App\Support\TarjetasRegalo::quitar($code);
+
+        return redirect()->route('cart.show');
+    }
+
     /** Activa o quita el empaque para regalo desde el carrito */
     public function toggleGift(Request $request)
     {
@@ -172,6 +190,7 @@ class CartController extends Controller
             'coupons' => session(CuponesDeSesion::CLAVE, []),
             'giftCost' => Ajustes::regaloCosto(),
             'gift' => Carrito::regalo(),
+            'giftCards' => \App\Support\TarjetasRegalo::aplicadas(),
             'shipping' => $best,
             'shippingFrom' => $cheapest['costo'] ?? null,
             'noCoverage' => $address !== null && $best === null,

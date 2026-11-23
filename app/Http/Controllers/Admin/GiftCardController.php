@@ -1,0 +1,174 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\GiftCard;
+use App\Notifications\TarjetaPendienteAutorizacion;
+use App\Support\TarjetasRegalo;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+
+/**
+ * Admin → Tienda → Tarjetas de regalo.
+ *
+ * Emitir: cualquier usuario con "create gift cards" (rol admin). La tarjeta queda
+ * PENDIENTE DE AUTORIZACIÓN y no se puede usar.
+ * Autorizar / rechazar: solo con el permiso "approve gift cards" (rol gerente), y
+ * nunca quien la emitió. Al autorizarla se activa y se envía por correo.
+ */
+class GiftCardController extends Controller
+{
+    public const PERMISO_AUTORIZAR = 'approve gift cards';
+
+    public function index(Request $request)
+    {
+        $estado = $request->input('estado');
+        $buscar = trim((string) $request->input('buscar'));
+
+        $tarjetas = GiftCard::query()
+            ->with(['issuer', 'approver', 'purchaser'])
+            ->when($estado, fn ($q) => $q->where('status', $estado))
+            ->when($buscar !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->where('code', 'like', '%' . str_replace(['%', '_'], ['\%', '\_'], strtoupper($buscar)) . '%')
+                ->orWhere('recipient_email', 'like', '%' . str_replace(['%', '_'], ['\%', '\_'], $buscar) . '%')
+                ->orWhere('recipient_name', 'like', '%' . str_replace(['%', '_'], ['\%', '\_'], $buscar) . '%')))
+            ->latest('id')
+            ->paginate(25)
+            ->withQueryString();
+
+        return view('admin.gift-card.index', [
+            'tarjetas' => $tarjetas,
+            'estado' => $estado,
+            'buscar' => $buscar,
+            'pendientes' => GiftCard::where('status', GiftCard::PENDIENTE_AUTORIZACION)->count(),
+        ]);
+    }
+
+    public function create()
+    {
+        return view('admin.gift-card.create');
+    }
+
+    /** Emite una tarjeta: queda pendiente hasta que un gerente la autorice */
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'monto' => ['required', 'numeric', 'min:1', 'max:100000'],
+            'recipient_name' => ['required', 'string', 'max:100'],
+            'recipient_email' => ['required', 'email', 'max:150'],
+            'message' => ['nullable', 'string', 'max:300'],
+            'issue_reason' => ['required', 'string', 'min:5', 'max:500'],
+        ], [
+            'issue_reason.required' => __('Indica el motivo de la emisión (el gerente lo verá al autorizar).'),
+            'issue_reason.min' => __('Describe un poco más el motivo de la emisión.'),
+        ]);
+
+        $card = GiftCard::create([
+            'code' => GiftCard::generarCodigo(),
+            'initial_amount' => round((float) $data['monto'], 2),
+            'balance' => 0,
+            'status' => GiftCard::PENDIENTE_AUTORIZACION,
+            'source' => GiftCard::ADMIN,
+            'recipient_name' => $data['recipient_name'],
+            'recipient_email' => $data['recipient_email'],
+            'message' => $data['message'] ?? null,
+            'issued_by' => $request->user()->id,
+            'issue_reason' => $data['issue_reason'],
+        ]);
+
+        // Aviso por correo a los gerentes (menos a quien la emitió)
+        $gerentes = \App\User::all()->filter(fn ($u) => $u->id !== $request->user()->id && $u->is_active && $u->hasPermissionTo(self::PERMISO_AUTORIZAR));
+        if ($gerentes->isNotEmpty()) {
+            Notification::send($gerentes, new TarjetaPendienteAutorizacion($card));
+        }
+
+        flash()->info(__('La tarjeta :codigo quedó pendiente de autorización de un gerente.', ['codigo' => $card->codigoOculto()]));
+
+        return redirect()->route('tienda.admin.gift-card.show', $card);
+    }
+
+    public function show(Request $request, GiftCard $giftCard)
+    {
+        $giftCard->load(['transactions.user', 'issuer', 'approver', 'rejecter', 'purchaser']);
+
+        return view('admin.gift-card.show', [
+            'card' => $giftCard,
+            'puedeAutorizar' => $this->puedeAutorizar($request->user(), $giftCard),
+            'motivoNoAutoriza' => $this->motivoNoAutoriza($request->user(), $giftCard),
+            'order' => $giftCard->order_id ? \Vanilo\Order\Models\OrderProxy::find($giftCard->order_id) : null,
+        ]);
+    }
+
+    public function approve(Request $request, GiftCard $giftCard)
+    {
+        abort_unless($this->puedeAutorizar($request->user(), $giftCard), 403, $this->motivoNoAutoriza($request->user(), $giftCard));
+
+        $giftCard->update(['approved_by' => $request->user()->id, 'approved_at' => now()]);
+        $giftCard->activar($request->user()->id, __('Autorizada por :nombre', ['nombre' => $request->user()->name]));
+        TarjetasRegalo::enviar($giftCard->fresh());
+
+        flash()->success(__('Tarjeta autorizada y enviada a :correo.', ['correo' => $giftCard->recipient_email]));
+
+        return redirect()->route('tienda.admin.gift-card.show', $giftCard);
+    }
+
+    public function reject(Request $request, GiftCard $giftCard)
+    {
+        abort_unless($this->puedeAutorizar($request->user(), $giftCard), 403, $this->motivoNoAutoriza($request->user(), $giftCard));
+        $data = $request->validate(['rejection_reason' => ['required', 'string', 'min:3', 'max:500']], [
+            'rejection_reason.required' => __('Indica por qué no se autoriza.'),
+        ]);
+
+        $giftCard->update([
+            'status' => GiftCard::RECHAZADA,
+            'rejected_by' => $request->user()->id,
+            'rejection_reason' => $data['rejection_reason'],
+        ]);
+
+        flash()->warning(__('La tarjeta :codigo no fue autorizada.', ['codigo' => $giftCard->codigoOculto()]));
+
+        return redirect()->route('tienda.admin.gift-card.show', $giftCard);
+    }
+
+    /** Anula una tarjeta: deja de poder usarse y su saldo se pierde */
+    public function cancel(Request $request, GiftCard $giftCard)
+    {
+        $data = $request->validate(['nota' => ['required', 'string', 'min:3', 'max:250']], [
+            'nota.required' => __('Indica por qué se anula la tarjeta.'),
+        ]);
+        abort_if(in_array($giftCard->status, [GiftCard::CANCELADA, GiftCard::RECHAZADA], true), 422, __('Esta tarjeta ya no está vigente.'));
+
+        DB::transaction(function () use ($giftCard, $request, $data) {
+            $card = GiftCard::whereKey($giftCard->id)->lockForUpdate()->first();
+            $saldo = (float) $card->balance;
+            $card->update(['status' => GiftCard::CANCELADA, 'balance' => 0]);
+            $card->registrar('cancel', -$saldo, null, $request->user()->id, $data['nota']);
+        });
+
+        flash()->info(__('La tarjeta :codigo fue anulada.', ['codigo' => $giftCard->codigoOculto()]));
+
+        return redirect()->route('tienda.admin.gift-card.show', $giftCard);
+    }
+
+    private function puedeAutorizar($user, GiftCard $card): bool
+    {
+        return $this->motivoNoAutoriza($user, $card) === null;
+    }
+
+    private function motivoNoAutoriza($user, GiftCard $card): ?string
+    {
+        if ($card->status !== GiftCard::PENDIENTE_AUTORIZACION) {
+            return __('Esta tarjeta no está pendiente de autorización.');
+        }
+        if (!$user->hasPermissionTo(self::PERMISO_AUTORIZAR)) {
+            return __('Solo un gerente puede autorizar tarjetas de regalo.');
+        }
+        if ((int) $card->issued_by === (int) $user->id) {
+            return __('No puedes autorizar una tarjeta que tú mismo emitiste. Otro gerente la tiene que autorizar.');
+        }
+
+        return null;
+    }
+}

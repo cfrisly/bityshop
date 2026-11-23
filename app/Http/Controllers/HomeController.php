@@ -53,6 +53,8 @@ class HomeController extends Controller
             'addresses' => $customer ? $customer->addresses()->latest()->get() : collect(),
             'countries' => CountryProxy::orderBy('name')->get(),
             'favorites' => $user->favoriteProducts()->orderBy('favorites.created_at', 'desc')->get(),
+            'giftCards' => GiftCardShopController::tarjetasDe($user),
+            'giftCardForm' => app(GiftCardShopController::class)->datosCompra(),
         ]);
     }
 

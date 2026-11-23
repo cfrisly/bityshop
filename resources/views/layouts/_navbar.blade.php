@@ -139,6 +139,7 @@
                         <a class="dropdown-item" href="{{ route('home', ['section' => 'orders']) }}">{{ __('Mis compras') }}</a>
                         <a class="dropdown-item" href="{{ route('home', ['section' => 'favorites']) }}">{{ __('Favoritos') }}</a>
                         <a class="dropdown-item" href="{{ route('home', ['section' => 'addresses']) }}">{{ __('Mis direcciones') }}</a>
+                        <a class="dropdown-item" href="{{ route('home', ['section' => 'gift-cards']) }}">{{ __('Tarjetas de regalo') }}</a>
                         @role('admin')
                             <div class="dropdown-divider"></div>
                             <a class="dropdown-item" href="{{ config('konekt.app_shell.ui.url') }}">{{ __('Administración') }}</a>
@@ -163,6 +164,7 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-2px"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>
                 {{ __('Lo + nuevo') }}
             </a>
+            <a href="{{ route('gift-cards.index') }}" class="bn-link">🎁 {{ __('Tarjetas de regalo') }}</a>
             @foreach($navCategorias as $cat)
                 <a href="{{ route('product.category', [$cat->taxonomy->slug, $cat]) }}" class="bn-link">{{ $cat->name }}</a>
             @endforeach

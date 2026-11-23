@@ -238,6 +238,25 @@
                     @endif
                 </details>
 
+                {{-- Tarjeta de regalo --}}
+                <details class="ct-coupon" @if(session('tarjeta_error') || session('tarjeta_ok')) open @endif>
+                    <summary>
+                        <span style="font-size:20px">🎁</span>
+                        <span class="flex-grow-1">{{ __('Aplicar tarjeta de regalo') }}</span>
+                        <span>&rarr;</span>
+                    </summary>
+                    <form action="{{ route('cart.giftcard.apply') }}" method="POST" class="d-flex gap-2 mt-3">
+                        @csrf
+                        <input type="text" name="tarjeta" class="form-control" placeholder="BITY-XXXX-XXXX-XXXX" required maxlength="40" value="{{ old('tarjeta') }}" autocomplete="off">
+                        <button class="btn btn-outline-primary">{{ __('Aplicar') }}</button>
+                    </form>
+                    @if(session('tarjeta_error'))
+                        <div class="text-danger small mt-2">{{ session('tarjeta_error') }}</div>
+                    @elseif(session('tarjeta_ok'))
+                        <div class="text-success small mt-2">{{ session('tarjeta_ok') }}</div>
+                    @endif
+                </details>
+
                 @if($giftCost !== null)
                     <form action="{{ route('cart.gift') }}" method="POST" class="ct-coupon d-flex align-items-center gap-2" style="padding: 10px 14px;">
                         @csrf
@@ -283,7 +302,25 @@
                     @elseif($shipping['costo'] > 0) <x-precio :valor="$shipping['costo']"/>
                     @else <span class="text-success">{{ __('Gratis') }}</span> @endif
                 </div>
-                <div class="ct-total"><span>{{ __('Total') }}</span><x-precio :valor="$subtotal + $discount + ($gift ? $giftCost : 0) + ($shipping['costo'] ?? 0)"/></div>
+                @php
+                    $totalAntesTarjeta = $subtotal + $discount + ($gift ? $giftCost : 0) + ($shipping['costo'] ?? 0);
+                    $descuentoTarjeta = round(min($totalAntesTarjeta, (float) $giftCards->sum('balance')), 2);
+                @endphp
+                @foreach($giftCards as $gc)
+                    <div class="ct-row text-success">
+                        <span>{{ __('Tarjeta de regalo') }}
+                            <form action="{{ route('cart.giftcard.remove', $gc->code) }}" method="POST" class="d-inline">
+                                @csrf
+                                <button class="badge bg-success-subtle text-success border-0" title="{{ __('Quitar') }}">{{ $gc->codigoOculto() }} &times;</button>
+                            </form>
+                        </span>
+                        <span class="small">{{ __('saldo') }} Q{{ number_format($gc->balance, 2) }}</span>
+                    </div>
+                @endforeach
+                @if($descuentoTarjeta > 0)
+                    <div class="ct-row text-success"><span>{{ __('Pagado con tarjeta de regalo') }}</span><span>-<x-precio :valor="$descuentoTarjeta"/></span></div>
+                @endif
+                <div class="ct-total"><span>{{ __('Total') }}</span><x-precio :valor="$totalAntesTarjeta - $descuentoTarjeta"/></div>
 
                 <a href="{{ route('checkout.show') }}" class="ct-pay">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>

@@ -91,6 +91,9 @@ class CheckoutController extends Controller
         }
         $order->save();
 
+        // Tarjetas de regalo: se descuentan del total final (con envío y empaque)
+        \App\Support\TarjetasRegalo::canjearEnPedido($order);
+
         // Cuenta el uso de cada cupón y lo quita de la sesión
         foreach ($usedCoupons as $code) {
             event(new CouponUtilized($this->checkout, $code));

@@ -78,6 +78,14 @@
                             </a>
                         </li>
 
+                        {{-- TARJETAS DE REGALO --}}
+                        <li class="list-group-item">
+                            <a href="{{ route('home', ['section' => 'gift-cards']) }}"
+                               class="text-decoration-none">
+                                🎁 {{ __('Tarjetas de regalo') }}
+                            </a>
+                        </li>
+
                         {{-- TARJETAS --}}
                         <li class="list-group-item">
                             <a href="{{ route('home', ['section' => 'cards']) }}"
@@ -736,6 +744,21 @@
             {{-- ========================================= --}}
             {{-- TARJETAS --}}
             {{-- ========================================= --}}
+            @elseif ($section == 'gift-cards')
+
+                <div class="card mb-4">
+                    <div class="card-header"><h5 class="mb-0">🎁 {{ __('Comprar una tarjeta de regalo') }}</h5></div>
+                    <div class="card-body">
+                        @include('tarjetas-regalo._comprar', $giftCardForm)
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h5 class="mb-0">{{ __('Mis tarjetas de regalo') }}</h5></div>
+                    <div class="card-body">
+                        @include('tarjetas-regalo._lista', ['tarjetas' => $giftCards])
+                    </div>
+                </div>
+
             @elseif ($section == 'cards')
 
                 <div class="card">

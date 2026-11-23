@@ -28,6 +28,8 @@ class OrderController extends Controller
         //Cancelar pedido
         $order->status = OrderStatus::create(OrderStatus::CANCELLED);
         $order->save();
+        // Avisa que se canceló (devuelve el saldo de tarjetas de regalo usadas, etc.)
+        event(new \Vanilo\Order\Events\OrderWasCancelled($order));
 
         return redirect()
             ->route('home', ['section' => 'orders'])

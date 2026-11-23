@@ -1,0 +1,222 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\Ajustes;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Tarjeta de regalo.
+ *
+ * Estados:
+ *  - pending_payment  comprada en la tienda; se activa cuando el pedido se marca como Completado
+ *  - pending_approval emitida en el admin; la tiene que autorizar un gerente
+ *  - active           se puede usar mientras tenga saldo y no haya vencido
+ *  - rejected         un gerente no autorizó la emisión
+ *  - cancelled        se canceló (pedido cancelado o anulada en el admin)
+ */
+class GiftCard extends Model
+{
+    public const PENDIENTE_PAGO = 'pending_payment';
+    public const PENDIENTE_AUTORIZACION = 'pending_approval';
+    public const ACTIVA = 'active';
+    public const RECHAZADA = 'rejected';
+    public const CANCELADA = 'cancelled';
+
+    public const COMPRA = 'purchase';
+    public const ADMIN = 'admin';
+
+    protected $guarded = ['id'];
+
+    protected $casts = [
+        'initial_amount' => 'float',
+        'balance' => 'float',
+        'approved_at' => 'datetime',
+        'activated_at' => 'datetime',
+        'expires_at' => 'datetime',
+    ];
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(GiftCardTransaction::class)->latest('id');
+    }
+
+    public function purchaser(): BelongsTo
+    {
+        return $this->belongsTo(\App\User::class, 'purchaser_id');
+    }
+
+    public function issuer(): BelongsTo
+    {
+        return $this->belongsTo(\App\User::class, 'issued_by');
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(\App\User::class, 'approved_by');
+    }
+
+    public function rejecter(): BelongsTo
+    {
+        return $this->belongsTo(\App\User::class, 'rejected_by');
+    }
+
+    /** Código único, fácil de leer y dictar: BITY-7KQ2-M9XH-4RTP (sin O/0/I/1) */
+    public static function generarCodigo(): string
+    {
+        $alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        do {
+            $partes = [];
+            for ($i = 0; $i < 3; $i++) {
+                $parte = '';
+                for ($j = 0; $j < 4; $j++) {
+                    $parte .= $alfabeto[random_int(0, strlen($alfabeto) - 1)];
+                }
+                $partes[] = $parte;
+            }
+            $codigo = 'BITY-' . implode('-', $partes);
+        } while (static::where('code', $codigo)->exists());
+
+        return $codigo;
+    }
+
+    /** Normaliza lo que escribe el cliente: minúsculas, espacios, sin guiones */
+    public static function normalizarCodigo(?string $codigo): string
+    {
+        $limpio = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $codigo));
+        if (strlen($limpio) === 16 && str_starts_with($limpio, 'BITY')) {
+            return 'BITY-' . implode('-', str_split(substr($limpio, 4), 4));
+        }
+
+        return strtoupper(trim((string) $codigo));
+    }
+
+    public static function buscarPorCodigo(?string $codigo): ?self
+    {
+        return static::where('code', static::normalizarCodigo($codigo))->first();
+    }
+
+    public function estaVencida(): bool
+    {
+        return $this->expires_at !== null && $this->expires_at->isPast();
+    }
+
+    /** ¿Se puede usar para pagar ahora? */
+    public function sePuedeUsar(): bool
+    {
+        return $this->status === self::ACTIVA && !$this->estaVencida() && $this->balance > 0.004;
+    }
+
+    /** Código con solo los últimos 4 caracteres visibles: BITY-****-****-4RTP */
+    public function codigoOculto(): string
+    {
+        return 'BITY-****-****-' . substr($this->code, -4);
+    }
+
+    public function estadoTexto(): string
+    {
+        if ($this->status === self::ACTIVA && $this->estaVencida()) {
+            return __('Vencida');
+        }
+        if ($this->status === self::ACTIVA && $this->balance <= 0.004) {
+            return __('Usada');
+        }
+
+        return match ($this->status) {
+            self::PENDIENTE_PAGO => __('Pendiente de pago'),
+            self::PENDIENTE_AUTORIZACION => __('Pendiente de autorización'),
+            self::ACTIVA => __('Activa'),
+            self::RECHAZADA => __('Rechazada'),
+            self::CANCELADA => __('Cancelada'),
+            default => $this->status,
+        };
+    }
+
+    public function estadoColor(): string
+    {
+        if ($this->status === self::ACTIVA) {
+            return $this->sePuedeUsar() ? 'success' : 'secondary';
+        }
+
+        return match ($this->status) {
+            self::PENDIENTE_PAGO, self::PENDIENTE_AUTORIZACION => 'warning',
+            self::RECHAZADA, self::CANCELADA => 'danger',
+            default => 'secondary',
+        };
+    }
+
+    /** Activa la tarjeta: saldo completo y fecha de vencimiento según la configuración */
+    public function activar(?int $userId = null, string $nota = ''): void
+    {
+        DB::transaction(function () use ($userId, $nota) {
+            $card = static::whereKey($this->id)->lockForUpdate()->first();
+            if (!in_array($card->status, [self::PENDIENTE_PAGO, self::PENDIENTE_AUTORIZACION], true)) {
+                return;
+            }
+            $meses = Ajustes::tarjetaVigenciaMeses();
+            $card->update([
+                'status' => self::ACTIVA,
+                'balance' => $card->initial_amount,
+                'activated_at' => now(),
+                'expires_at' => $meses > 0 ? now()->addMonths($meses)->endOfDay() : null,
+            ]);
+            $card->registrar('issue', $card->initial_amount, null, $userId, $nota);
+            $this->setRawAttributes($card->getAttributes(), true);
+        });
+    }
+
+    /**
+     * Descuenta saldo para pagar un pedido. Bloquea la fila para que dos compras
+     * al mismo tiempo no puedan gastar el mismo saldo. Devuelve el monto descontado.
+     */
+    public function canjear(float $monto, int $orderId, ?int $userId = null): float
+    {
+        return DB::transaction(function () use ($monto, $orderId, $userId) {
+            $card = static::whereKey($this->id)->lockForUpdate()->first();
+            if (!$card->sePuedeUsar()) {
+                return 0.0;
+            }
+            $usado = round(min($monto, $card->balance), 2);
+            if ($usado <= 0) {
+                return 0.0;
+            }
+            $card->update(['balance' => round($card->balance - $usado, 4)]);
+            $card->registrar('redeem', -$usado, $orderId, $userId);
+            $this->setRawAttributes($card->getAttributes(), true);
+
+            return $usado;
+        });
+    }
+
+    /** Devuelve a la tarjeta lo que se usó en un pedido cancelado */
+    public function devolver(int $orderId, ?int $userId = null): float
+    {
+        return DB::transaction(function () use ($orderId, $userId) {
+            $card = static::whereKey($this->id)->lockForUpdate()->first();
+            $usado = -(float) $card->transactions()->where('order_id', $orderId)->whereIn('type', ['redeem', 'refund'])->sum('amount');
+            if ($usado <= 0.004) {
+                return 0.0;
+            }
+            $card->update(['balance' => round($card->balance + $usado, 4)]);
+            $card->registrar('refund', $usado, $orderId, $userId, __('Pedido cancelado'));
+
+            return $usado;
+        });
+    }
+
+    public function registrar(string $tipo, float $monto, ?int $orderId = null, ?int $userId = null, string $nota = ''): void
+    {
+        $this->transactions()->create([
+            'type' => $tipo,
+            'amount' => $monto,
+            'balance_after' => $this->balance,
+            'order_id' => $orderId,
+            'user_id' => $userId,
+            'note' => $nota !== '' ? Str::limit($nota, 250) : null,
+        ]);
+    }
+}

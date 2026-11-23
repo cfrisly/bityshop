@@ -18,6 +18,11 @@ Route::post('/orders/{id}/cancel', [
 ])->name('orders.cancel');
 
 Route::get('/search', 'ProductController@search')->name('product.search');
+
+// Tarjetas de regalo
+Route::get('/tarjetas-de-regalo', 'GiftCardShopController@index')->name('gift-cards.index');
+Route::post('/tarjetas-de-regalo/comprar', 'GiftCardShopController@comprar')->name('gift-cards.buy');
+Route::get('/tarjetas-de-regalo/saldo', 'GiftCardShopController@saldo')->name('gift-cards.balance');
 Route::get('/search/sugerencias', 'ProductController@suggest')->middleware('throttle:120,1')->name('product.suggest');
 
 Route::get('/home', 'HomeController@index')->name('home');
@@ -40,6 +45,8 @@ Route::group(['prefix' => 'cart', 'as' => 'cart.'], function() {
    Route::post('favorito/{cart_item}', 'CartController@moveToFavorites')->middleware(['auth', 'verified'])->name('favorite');
    Route::post('cupon', 'CartController@applyCoupon')->name('coupon.apply');
    Route::post('regalo', 'CartController@toggleGift')->name('gift');
+   Route::post('tarjeta', 'CartController@applyGiftCard')->name('giftcard.apply');
+   Route::post('tarjeta/{code}/quitar', 'CartController@removeGiftCard')->name('giftcard.remove');
    Route::post('cupon/{code}/quitar', 'CartController@removeCoupon')->name('coupon.remove');
 });
 
@@ -82,4 +89,12 @@ Route::group(['prefix' => 'payment/braintree', 'as' => 'payment.braintree.'], fu
 // Admin de la tienda (usa el panel de AppShell y sus permisos)
 Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['auth', 'acl']], function () {
    Route::resource('logo', \App\Http\Controllers\Admin\LogoController::class)->except('show');
+   Route::resource('gift-card', \App\Http\Controllers\Admin\GiftCardController::class)->only(['index', 'create', 'store', 'show']);
+});
+
+// Tarjetas de regalo: autorizar/rechazar solo con el permiso de gerente; anular con permiso de edición
+Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['auth']], function () {
+   Route::post('gift-card/{gift_card}/autorizar', [\App\Http\Controllers\Admin\GiftCardController::class, 'approve'])->middleware('acl:approve gift cards')->name('gift-card.approve');
+   Route::post('gift-card/{gift_card}/rechazar', [\App\Http\Controllers\Admin\GiftCardController::class, 'reject'])->middleware('acl:approve gift cards')->name('gift-card.reject');
+   Route::post('gift-card/{gift_card}/anular', [\App\Http\Controllers\Admin\GiftCardController::class, 'cancel'])->middleware('acl:edit gift cards')->name('gift-card.cancel');
 });

@@ -51,12 +51,22 @@ class AppServiceProvider extends ServiceProvider
                 ->salutation(__('El equipo de :tienda', ['tienda' => $tienda]));
         });
 
+        // Tarjetas de regalo: se activan al completar el pedido y se cancelan/devuelven al cancelarlo
+        \Illuminate\Support\Facades\Event::listen(\Vanilo\Order\Events\OrderWasCompleted::class, fn ($e) => \App\Support\TarjetasRegalo::alCompletarPedido($e->getOrder()));
+        \Illuminate\Support\Facades\Event::listen(\Vanilo\Order\Events\OrderWasCancelled::class, fn ($e) => \App\Support\TarjetasRegalo::alCancelarPedido($e->getOrder()));
+
         // Promociones "Exclusivas": si aplica una, no se suman las demás
         $this->app->bind(\Vanilo\Foundation\Listeners\CalculatePromotions::class, \App\Listeners\CalculatePromotions::class);
 
         // Menú del admin: Configuración → Logos de temporada
         $this->app->booted(function () {
             $menu = \Konekt\Menu\Facades\Menu::get('appshell');
+            if ($menu && $shop = $menu->getItem('shop')) {
+                $shop->addSubItem('gift_cards', __('Tarjetas de regalo'), ['route' => 'tienda.admin.gift-card.index'])
+                    ->data('icon', 'promotion')
+                    ->activateOnUrls('/admin/gift-card*')
+                    ->allowIfUserCan('list gift cards');
+            }
             if ($menu && $settings = $menu->getItem('settings_group')) {
                 $settings->addSubItem('logos', __('Logos de temporada'), ['route' => 'tienda.admin.logo.index'])
                     ->data('icon', 'image')
