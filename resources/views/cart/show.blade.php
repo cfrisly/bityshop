@@ -81,6 +81,14 @@
             </div>
 
             {{-- Envío y recogida --}}
+            @if(!$requiereEnvio)
+            <div class="ct-card px-3 py-2 mb-3">
+                <div class="ct-info">
+                    <span style="font-size: 22px;">🎁</span>
+                    <div><strong>{{ __('Sin envío') }}</strong> · {{ __('las tarjetas de regalo llegan por correo cuando confirmemos tu pago.') }}</div>
+                </div>
+            </div>
+            @else
             <div class="ct-card px-3 py-2 mb-3">
                 <div class="ct-info">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
@@ -113,10 +121,41 @@
                 </div>
                 @endif
             </div>
+            @endif
 
             {{-- Productos --}}
             <div class="ct-card">
                 @foreach(Cart::getItems() as $item)
+                    @if(\App\Support\TarjetasRegalo::esTarjeta($item))
+                        @php $tr = $item->configuration['tarjeta_regalo']; @endphp
+                        <div class="ct-item">
+                            <div class="ct-img" style="background: linear-gradient(135deg, #12808c, #0b5f69); color: #fff; flex-direction: column; font-weight: 800;">
+                                <span style="font-size: 34px;">🎁</span>
+                                <span>Q{{ number_format($item->price, 0) }}</span>
+                            </div>
+                            <div class="flex-grow-1" style="min-width: 0;">
+                                <div class="d-flex justify-content-between gap-3">
+                                    <span class="ct-name">{{ __('Tarjeta de regalo') }}</span>
+                                    <div class="text-end"><x-precio :valor="$item->price" class="ct-price"/></div>
+                                </div>
+                                <div class="small mt-1">
+                                    {{ __('Para: :nombre', ['nombre' => $tr['recipient_name']]) }}
+                                    @if($tr['recipient_email']) <span class="text-muted">· {{ $tr['recipient_email'] }}</span>@endif
+                                </div>
+                                @if(!empty($tr['message']))<div class="small text-muted fst-italic">“{{ $tr['message'] }}”</div>@endif
+                                <div class="ct-eta"><strong class="text-success">{{ __('Llega por correo') }}</strong> {{ __('cuando confirmemos tu pago, con su código para usarla.') }}</div>
+                                <div class="ct-actions">
+                                    <form action="{{ route('cart.remove', $item) }}" method="POST">
+                                        @csrf
+                                        <button class="ct-link">{{ __('Eliminar') }}</button>
+                                    </form>
+                                    <span class="ct-sep">|</span>
+                                    <a href="{{ route('gift-cards.index') }}#comprar">{{ __('Agregar otra tarjeta') }}</a>
+                                </div>
+                            </div>
+                        </div>
+                        @continue
+                    @endif
                     @php
                         $buyable = $item->getBuyable();
                         $url = route('product.show', $buyable->masterProduct ? $buyable->masterProduct->slug : $buyable->slug);
@@ -298,7 +337,8 @@
                 @endif
                 <div class="ct-row text-muted">
                     <span>{{ __('Envío') }}</span>
-                    @if(!$shipping) <span>{{ __('Se calcula en el checkout') }}</span>
+                    @if(!$requiereEnvio) <span>{{ __('No aplica') }}</span>
+                    @elseif(!$shipping) <span>{{ __('Se calcula en el checkout') }}</span>
                     @elseif($shipping['costo'] > 0) <x-precio :valor="$shipping['costo']"/>
                     @else <span class="text-success">{{ __('Gratis') }}</span> @endif
                 </div>

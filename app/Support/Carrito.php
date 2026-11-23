@@ -27,7 +27,8 @@ class Carrito
         $cambiados = [];
         foreach (Cart::getItems() as $item) {
             $buyable = $item->getBuyable();
-            if (!$buyable) {
+            // Las tarjetas de regalo tienen el monto que eligió el cliente
+            if (!$buyable || TarjetasRegalo::esTarjeta($item)) {
                 continue;
             }
             $vigente = round((float) $buyable->getPrice(), 2);
@@ -72,7 +73,8 @@ class Carrito
     /** ¿El cliente pidió empaque para regalo? (y la opción sigue activa en el admin) */
     public static function regalo(): bool
     {
-        return (bool) session(\App\Http\Controllers\CartController::REGALO) && Ajustes::regaloCosto() !== null && !Cart::isEmpty();
+        // Las tarjetas de regalo no se empacan: solo aplica si hay productos que se envían
+        return (bool) session(\App\Http\Controllers\CartController::REGALO) && Ajustes::regaloCosto() !== null && TarjetasRegalo::carritoRequiereEnvio();
     }
 
     /** Costo del empaque para regalo si el cliente lo pidió */
@@ -90,7 +92,8 @@ class Carrito
     /** Total de productos que usan las tarifas para el envío gratis */
     public static function totalParaEnvio(): float
     {
-        return Cart::isEmpty() ? 0.0 : round((float) Cart::getItems()->sum('total'), 2);
+        // Las tarjetas de regalo no se envían: no cuentan para el envío gratis
+        return Cart::isEmpty() ? 0.0 : round((float) Cart::getItems()->reject(fn ($i) => TarjetasRegalo::esTarjeta($i))->sum('total'), 2);
     }
 
     /** Dirección de envío predeterminada del cliente con sesión (o null) */

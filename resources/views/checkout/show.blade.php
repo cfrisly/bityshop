@@ -34,6 +34,7 @@
 
                                 @include('checkout._billpayer', ['billpayer' => $checkout->getBillPayer()])
 
+                                @if(\App\Support\TarjetasRegalo::carritoRequiereEnvio())
                                 <div class="mb-4">
                                     <input type="hidden" name="ship_to_billing_address" value="0" />
                                     <div class="form-check">
@@ -45,6 +46,11 @@
                                 @include('checkout._shipping_address', ['address' => $checkout->getShippingAddress()])
 
                                 @include('checkout._shipping_method')
+                                @else
+                                    {{-- Solo tarjetas de regalo: no hay envío, llegan por correo --}}
+                                    <input type="hidden" name="ship_to_billing_address" value="1" />
+                                    <div class="alert alert-info small">🎁 {{ __('Tu pedido solo tiene tarjetas de regalo: no necesita envío, llegan por correo cuando confirmemos el pago.') }}</div>
+                                @endif
 
                                 @include('checkout._payment')
 

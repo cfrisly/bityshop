@@ -34,7 +34,8 @@ class CheckoutRequest extends FormRequest
             ],
             // Si hay tarifas configuradas en el admin, hay que elegir una
             'shipping_method_id' => [
-                Rule::requiredIf(fn () => ShippingMethodProxy::actives()->exists()),
+                // Solo si hay algo que enviar (las tarjetas de regalo llegan por correo)
+                Rule::requiredIf(fn () => ShippingMethodProxy::actives()->exists() && \App\Support\TarjetasRegalo::carritoRequiereEnvio()),
                 'nullable', 'integer',
             ],
             'paymentMethod' => 'required|exists:payment_methods,id'

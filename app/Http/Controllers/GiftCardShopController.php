@@ -17,7 +17,7 @@ class GiftCardShopController extends Controller
     public function __construct()
     {
         // Para comprar hay que tener cuenta con el correo verificado
-        $this->middleware(['auth', 'verified'])->only('comprar');
+        $this->middleware(['auth', 'verified'])->only(['revisar', 'comprar', 'agregarAlCarrito']);
         $this->middleware('throttle:20,1')->only('saldo');
     }
 
@@ -28,7 +28,60 @@ class GiftCardShopController extends Controller
         ]);
     }
 
+    /** Paso 1: el cliente revisa la compra y decide si confirmarla o mandarla al carrito */
+    public function revisar(Request $request)
+    {
+        $data = $this->validar($request, true);
+
+        return view('tarjetas-regalo.confirmar', [
+            'datos' => $data,
+            'tarjeta' => TarjetasRegalo::datosTarjeta($request->user(), $data['monto'], $data),
+            'paymentMethod' => PaymentMethod::find($data['paymentMethod']),
+            'cuentasPorMoneda' => \App\Models\BankAccount::activasPorMoneda(),
+        ]);
+    }
+
+    /** Agrega la tarjeta al carrito, como un producto */
+    public function agregarAlCarrito(Request $request)
+    {
+        $data = $this->validar($request, false);
+        $item = TarjetasRegalo::agregarAlCarrito($request->user(), $data['monto'], $data);
+        flash()->success(__(':producto se agregó al carrito', ['producto' => TarjetasRegalo::nombreArticulo($data['monto'], $item->configuration['tarjeta_regalo']['recipient_name'])]));
+
+        return redirect()->route('cart.show');
+    }
+
+    /** Paso 2: compra confirmada (solo llega aquí desde la página de confirmación) */
     public function comprar(Request $request)
+    {
+        if (!$request->boolean('confirmado')) {
+            return $this->revisar($request);
+        }
+        $data = $this->validar($request, true);
+
+        $monto = $data['monto'];
+        $paymentMethod = PaymentMethod::find($data['paymentMethod']);
+        $order = TarjetasRegalo::crearCompra($request->user(), $monto, $data, $paymentMethod);
+
+        $payment = PaymentFactory::createFromPayable($order, $paymentMethod);
+        PaymentHistory::begin($payment);
+        $paymentRequest = $paymentMethod->getGateway()->createPaymentRequest($payment);
+        if ($paymentRequest->getRemoteId()) {
+            $payment->update(['remote_id' => $paymentRequest->getRemoteId()]);
+        }
+
+        \App\Support\Pagos::enviarConfirmacion($order, $paymentMethod);
+
+        return view('tarjetas-regalo.gracias', [
+            'order' => $order,
+            'paymentRequest' => $paymentRequest,
+            'paymentMethod' => $paymentMethod,
+            'tarjeta' => GiftCard::where('order_id', $order->id)->first(),
+        ]);
+    }
+
+    /** Monto, destinatario y (si se compra ahora) forma de pago */
+    private function validar(Request $request, bool $conPago): array
     {
         $montos = Ajustes::tarjetaMontos();
         $min = Ajustes::tarjetaMinimo();
@@ -48,31 +101,14 @@ class GiftCardShopController extends Controller
             'recipient_name' => ['nullable', 'string', 'max:100'],
             'recipient_email' => ['nullable', 'email', 'max:150'],
             'message' => ['nullable', 'string', 'max:300'],
-            'paymentMethod' => ['required', Rule::exists('payment_methods', 'id')->where('is_enabled', true)],
+            'paymentMethod' => [$conPago ? 'required' : 'nullable', Rule::exists('payment_methods', 'id')->where('is_enabled', true)],
         ], [
             'monto.required' => __('Elige el monto de la tarjeta.'),
             'paymentMethod.required' => __('Elige una forma de pago.'),
         ]);
+        $data['monto'] = round((float) $data['monto'], 2);
 
-        $monto = round((float) $data['monto'], 2);
-        $paymentMethod = PaymentMethod::find($data['paymentMethod']);
-        $order = TarjetasRegalo::crearCompra($request->user(), $monto, $data, $paymentMethod);
-
-        $payment = PaymentFactory::createFromPayable($order, $paymentMethod);
-        PaymentHistory::begin($payment);
-        $paymentRequest = $paymentMethod->getGateway()->createPaymentRequest($payment);
-        if ($paymentRequest->getRemoteId()) {
-            $payment->update(['remote_id' => $paymentRequest->getRemoteId()]);
-        }
-
-        \App\Support\Pagos::enviarConfirmacion($order, $paymentMethod);
-
-        return view('tarjetas-regalo.gracias', [
-            'order' => $order,
-            'paymentRequest' => $paymentRequest,
-            'paymentMethod' => $paymentMethod,
-            'tarjeta' => GiftCard::where('order_id', $order->id)->first(),
-        ]);
+        return $data;
     }
 
     /** Consultar el saldo con el código */

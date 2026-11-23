@@ -66,6 +66,9 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Event::listen(\Vanilo\Order\Events\OrderWasCompleted::class, fn ($e) => \App\Support\TarjetasRegalo::alCompletarPedido($e->getOrder()));
         \Illuminate\Support\Facades\Event::listen(\Vanilo\Order\Events\OrderWasCancelled::class, fn ($e) => \App\Support\TarjetasRegalo::alCancelarPedido($e->getOrder()));
 
+        // Pedidos: las tarjetas de regalo del carrito conservan su monto y nombre
+        $this->app->bind(\Vanilo\Order\Contracts\OrderFactory::class, \App\Factories\OrderFactory::class);
+
         // Promociones "Exclusivas": si aplica una, no se suman las demás
         $this->app->bind(\Vanilo\Foundation\Listeners\CalculatePromotions::class, \App\Listeners\CalculatePromotions::class);
 

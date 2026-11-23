@@ -89,7 +89,7 @@ class BankAccountTest extends TestCase
 
         $cliente = $this->usuario('cliente@example.com');
         $pago = PaymentMethod::create(['name' => 'Transferencia Bancaria', 'gateway' => 'null', 'is_enabled' => true]);
-        $this->actingAs($cliente)->post(route('gift-cards.buy'), ['monto' => 250, 'paymentMethod' => $pago->id])
+        $this->actingAs($cliente)->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 250, 'paymentMethod' => $pago->id])
             ->assertOk()->assertSee('111-111111-1')->assertSee('222-222222-2')->assertDontSee('333-333333-3');
 
         $this->actingAs($cliente)->get(route('home', ['section' => 'orders']))
@@ -107,7 +107,7 @@ class BankAccountTest extends TestCase
         BankAccount::query()->update(['is_active' => true]);
         $cliente = $this->usuario('cliente@example.com');
         $pago = PaymentMethod::create(['name' => 'Pago contra entrega', 'gateway' => 'null', 'is_enabled' => true]);
-        $this->actingAs($cliente)->post(route('gift-cards.buy'), ['monto' => 250, 'paymentMethod' => $pago->id])
+        $this->actingAs($cliente)->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 250, 'paymentMethod' => $pago->id])
             ->assertOk()->assertDontSee('000-000000-0');
     }
 

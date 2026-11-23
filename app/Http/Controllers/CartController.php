@@ -82,7 +82,8 @@ class CartController extends Controller
         }
 
         Cart::removeItem($cart_item);
-        flash()->info(__(':producto se quitó del carrito', ['producto' => $cart_item->getBuyable()->getName()]));
+        flash()->info(__(':producto se quitó del carrito', ['producto' => \App\Support\TarjetasRegalo::esTarjeta($cart_item)
+            ? __('La tarjeta de regalo') : $cart_item->getBuyable()->getName()]));
 
         return redirect()->route('cart.show');
     }
@@ -94,6 +95,10 @@ class CartController extends Controller
         }
 
         $qty = (int) $request->get('qty', $cart_item->getQuantity());
+        // Cada tarjeta de regalo es para una persona: se agrega otra en lugar de subir la cantidad
+        if (\App\Support\TarjetasRegalo::esTarjeta($cart_item) && $qty > 1) {
+            return redirect()->route('cart.show');
+        }
         // Cantidad 0 o negativa: se quita el producto del carrito en lugar de guardar un valor inválido
         if ($qty < 1) {
             return $this->remove($cart_item);
@@ -188,12 +193,14 @@ class CartController extends Controller
             'subtotal' => Carrito::subtotal(),
             'discount' => Carrito::descuento(),
             'coupons' => session(CuponesDeSesion::CLAVE, []),
-            'giftCost' => Ajustes::regaloCosto(),
+            // Solo tarjetas de regalo: no hay envío ni empaque (llegan por correo)
+            'requiereEnvio' => $requiereEnvio = \App\Support\TarjetasRegalo::carritoRequiereEnvio(),
+            'giftCost' => $requiereEnvio ? Ajustes::regaloCosto() : null,
             'gift' => Carrito::regalo(),
             'giftCards' => \App\Support\TarjetasRegalo::aplicadas(),
-            'shipping' => $best,
+            'shipping' => $requiereEnvio ? $best : null,
             'shippingFrom' => $cheapest['costo'] ?? null,
-            'noCoverage' => $address !== null && $best === null,
+            'noCoverage' => $requiereEnvio && $address !== null && $best === null,
             'freeFrom' => $freeFrom,
             'missingForFree' => $freeFrom ? max(0, $freeFrom - $itemsTotal) : null,
             'itemsTotal' => $itemsTotal,

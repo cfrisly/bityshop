@@ -91,6 +91,9 @@ class CheckoutController extends Controller
         }
         $order->save();
 
+        // Tarjetas de regalo compradas en el carrito: quedan pendientes de pago
+        \App\Support\TarjetasRegalo::crearDesdePedido($order);
+
         // Tarjetas de regalo: se descuentan del total final (con envío y empaque)
         \App\Support\TarjetasRegalo::canjearEnPedido($order);
 

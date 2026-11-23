@@ -47,7 +47,7 @@ class PaymentReceiptTest extends TestCase
     private function pedidoPorTransferencia(User $cliente, string $metodo = 'Transferencia Bancaria')
     {
         $pago = PaymentMethod::create(['name' => $metodo, 'gateway' => 'null', 'is_enabled' => true]);
-        $this->actingAs($cliente)->post(route('gift-cards.buy'), ['monto' => 250, 'paymentMethod' => $pago->id])->assertOk();
+        $this->actingAs($cliente)->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 250, 'paymentMethod' => $pago->id])->assertOk();
 
         return \Vanilo\Order\Models\OrderProxy::find(GiftCard::firstOrFail()->order_id);
     }

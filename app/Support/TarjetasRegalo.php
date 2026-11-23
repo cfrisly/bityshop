@@ -107,6 +107,83 @@ class TarjetasRegalo
         return \Vanilo\Product\Models\ProductProxy::where('sku', self::SKU)->first();
     }
 
+    // ---------------------------------------------------------------- en el carrito
+
+    /** ¿Este artículo del carrito o del pedido es una tarjeta de regalo? */
+    public static function esTarjeta($item): bool
+    {
+        return is_array($item->configuration ?? null) && isset($item->configuration['tarjeta_regalo']);
+    }
+
+    /** Nombre que se ve en el carrito y en el pedido */
+    public static function nombreArticulo(float $monto, string $destinatario): string
+    {
+        return __('Tarjeta de regalo :monto para :nombre', ['monto' => 'Q' . number_format($monto, 2), 'nombre' => $destinatario]);
+    }
+
+    /** Agrega una tarjeta al carrito como un artículo aparte (cada una tiene su monto y destinatario) */
+    public static function agregarAlCarrito($user, float $monto, array $datos)
+    {
+        $producto = self::productoInterno();
+        abort_unless($producto, 500, 'Falta el producto interno de tarjetas de regalo (ejecuta las migraciones).');
+
+        return \Vanilo\Cart\Facades\Cart::addItem($producto, 1, ['attributes' => [
+            'price' => $monto,
+            'configuration' => ['tarjeta_regalo' => self::datosTarjeta($user, $monto, $datos)],
+        ]], true);
+    }
+
+    /** Datos de la tarjeta que se guardan en el artículo */
+    public static function datosTarjeta($user, float $monto, array $datos): array
+    {
+        $nombre = trim((string) ($datos['recipient_name'] ?? ''));
+
+        return [
+            'monto' => round($monto, 2),
+            'recipient_name' => $nombre !== '' ? $nombre : ($user?->name ?? ''),
+            'recipient_email' => trim((string) ($datos['recipient_email'] ?? '')) ?: ($user?->email ?? ''),
+            'message' => trim((string) ($datos['message'] ?? '')) ?: null,
+        ];
+    }
+
+    /** ¿El carrito tiene algo que se envía? (las tarjetas de regalo llegan por correo) */
+    public static function carritoRequiereEnvio(): bool
+    {
+        if (\Vanilo\Cart\Facades\Cart::isEmpty()) {
+            return false;
+        }
+
+        return \Vanilo\Cart\Facades\Cart::getItems()->contains(fn ($item) => !self::esTarjeta($item));
+    }
+
+    /** Pedido creado desde el carrito: crea las tarjetas que se compraron (pendientes de pago) */
+    public static function crearDesdePedido($order): void
+    {
+        foreach ($order->items as $item) {
+            if (!self::esTarjeta($item) || GiftCard::where('order_id', $order->id)->where('order_item_id', $item->id)->exists()) {
+                continue;
+            }
+            $d = $item->configuration['tarjeta_regalo'];
+            for ($i = 0; $i < max(1, (int) $item->quantity); $i++) {
+                GiftCard::create([
+                    'code' => GiftCard::generarCodigo(),
+                    'initial_amount' => (float) $item->price,
+                    'balance' => 0,
+                    'status' => GiftCard::PENDIENTE_PAGO,
+                    'source' => GiftCard::COMPRA,
+                    'order_id' => $order->id,
+                    'order_item_id' => $item->id,
+                    'purchaser_id' => $order->user_id,
+                    'recipient_name' => $d['recipient_name'] ?: $order->getBillpayer()?->getName(),
+                    'recipient_email' => $d['recipient_email'] ?: $order->getBillpayer()?->email,
+                    'message' => $d['message'] ?? null,
+                ]);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- compra directa
+
     /** Crea el pedido de compra de una tarjeta (queda pendiente de pago) */
     public static function crearCompra($user, float $monto, array $datos, $paymentMethod)
     {

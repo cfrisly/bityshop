@@ -10,6 +10,7 @@
     .tr-monto span:hover { border-color: #12808c; }
     .tr-tarjeta { background: linear-gradient(135deg, #12808c, #0b5f69); color: #fff; border-radius: 16px; padding: 22px; min-height: 170px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 10px 24px rgba(11,95,105,.25); }
     .tr-tarjeta .tr-valor { font-size: 34px; font-weight: 800; }
+    .tr-carrito:hover:not(:disabled) { background: #e9ecef !important; }
 </style>
 
 @guest
@@ -20,7 +21,12 @@
     </div>
 @endguest
 
-<form method="POST" action="{{ route('gift-cards.buy') }}" id="tr-form">
+@php
+    // Formas de pago que piden transferencia: al elegirlas se muestran las cuentas
+    $pagosTransferencia = $paymentMethods->filter(fn ($pm) => \App\Support\Pagos::pideComprobante($pm))->pluck('id')->map(fn ($id) => (string) $id)->values();
+@endphp
+<form method="POST" action="{{ route('gift-cards.review') }}" id="tr-form">
+    <span id="comprar"></span>
     @csrf
     <div class="row g-4">
         <div class="col-lg-7">
@@ -60,6 +66,7 @@
             </div>
 
             <h3 class="h5 fw-bold mt-4">{{ __('3. Forma de pago') }}</h3>
+            <div class="form-text mt-0 mb-2">{{ __('Si la agregas al carrito, la forma de pago se elige al pagar el carrito.') }}</div>
             @foreach($paymentMethods as $pm)
                 <div class="form-check">
                     <input class="form-check-input" type="radio" name="paymentMethod" value="{{ $pm->id }}" id="tr-pago-{{ $pm->id }}" @checked((string) old('paymentMethod') === (string) $pm->id)>
@@ -67,6 +74,13 @@
                 </div>
             @endforeach
             @error('paymentMethod') <div class="text-danger small">{{ $message }}</div> @enderror
+            @if($pagosTransferencia->isNotEmpty() && \App\Models\BankAccount::where('is_active', true)->exists())
+                <div id="tr-cuentas" class="p-3 mt-3" style="display:none; background:#e3f4f5; border:1px solid #b9e2e5; border-radius:12px;">
+                    <div class="fw-bold mb-1" style="color:#0b5f69;">{{ __('Cuentas para tu transferencia') }}</div>
+                    <div class="small mb-1">{{ __('Transfiere el monto de la tarjeta a cualquiera de estas cuentas y usa tu número de pedido como referencia.') }}</div>
+                    @include('checkout._cuentas_bancarias')
+                </div>
+            @endif
         </div>
 
         <div class="col-lg-5">
@@ -86,8 +100,12 @@
                 @endif
             </ul>
             <button type="submit" class="btn btn-lg w-100 fw-bold" style="background:#ffd43b; color:#292942; border-radius:999px;" @guest disabled @endguest>
-                {{ __('Comprar tarjeta de regalo') }}
+                {{ __('Comprar') }}
             </button>
+            <button type="submit" formaction="{{ route('gift-cards.cart') }}" class="btn btn-lg w-100 mt-2 tr-carrito" style="background:#fff; border:1px solid #ced4da; color:#292942; border-radius:999px;" @guest disabled @endguest>
+                🛒 {{ __('Agregar al carrito') }}
+            </button>
+            <div class="form-text text-center">{{ __('Antes de comprar podrás revisar y confirmar.') }}</div>
         </div>
     </div>
 </form>
@@ -112,7 +130,15 @@
         var n = form.querySelector('input[name="recipient_name"]').value.trim();
         para.textContent = n ? paraTexto.replace(':nombre', n) : nombreDefecto;
     }
-    form.addEventListener('change', function (e) { if (e.target.name === 'monto' && otro) { otro.value = ''; } pintar(); });
+    var cuentas = document.getElementById('tr-cuentas');
+    var transferencia = {!! json_encode($pagosTransferencia) !!};
+    function mostrarCuentas() {
+        if (!cuentas) { return; }
+        var pago = form.querySelector('input[name="paymentMethod"]:checked');
+        cuentas.style.display = pago && transferencia.indexOf(pago.value) !== -1 ? '' : 'none';
+    }
+    form.addEventListener('change', function (e) { if (e.target.name === 'monto' && otro) { otro.value = ''; } pintar(); mostrarCuentas(); });
+    mostrarCuentas();
     form.addEventListener('input', pintar);
     if (otro) {
         otro.addEventListener('input', function () { form.querySelectorAll('input[name="monto"]').forEach(function (r) { r.checked = false; }); pintar(); });

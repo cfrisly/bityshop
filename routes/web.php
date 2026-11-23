@@ -25,7 +25,9 @@ Route::get('/search', 'ProductController@search')->name('product.search');
 
 // Tarjetas de regalo
 Route::get('/tarjetas-de-regalo', 'GiftCardShopController@index')->name('gift-cards.index');
+Route::post('/tarjetas-de-regalo/revisar', 'GiftCardShopController@revisar')->name('gift-cards.review');
 Route::post('/tarjetas-de-regalo/comprar', 'GiftCardShopController@comprar')->name('gift-cards.buy');
+Route::post('/tarjetas-de-regalo/al-carrito', 'GiftCardShopController@agregarAlCarrito')->name('gift-cards.cart');
 Route::get('/tarjetas-de-regalo/saldo', 'GiftCardShopController@saldo')->name('gift-cards.balance');
 Route::get('/search/sugerencias', 'ProductController@suggest')->middleware('throttle:120,1')->name('product.suggest');
 
