@@ -56,4 +56,26 @@ class RolesTest extends TestCase
         $this->actingAs($u)->get(route('tienda.admin.bank-account.index'))->assertForbidden();
         $this->actingAs($u)->get(route('appshell.role.index'))->assertForbidden();
     }
+
+    #[Test]
+    public function en_permisos_se_pueden_dar_los_de_cuentas_bancarias_a_un_rol()
+    {
+        $super = $this->usuario(\App\Support\Superusuario::ROL);
+        $rol = RoleProxy::where('name', 'auxiliar')->firstOrFail();
+
+        $this->actingAs($super)->get(route('appshell.role.edit', $rol))->assertOk()
+            ->assertSee('Cuentas bancarias')->assertSee('permissions[create bank accounts]', false);
+
+        $permisos = $rol->permissions->pluck('name')->mapWithKeys(fn ($p) => [$p => 1])->all();
+        foreach (['list bank accounts', 'view bank accounts', 'create bank accounts', 'edit bank accounts', 'delete bank accounts'] as $p) {
+            $permisos[$p] = 1;
+        }
+        $this->actingAs($super)->put(route('appshell.role.update', $rol), ['name' => 'auxiliar', 'permissions' => $permisos])->assertRedirect();
+
+        app(\Konekt\Acl\PermissionRegistrar::class)->forgetCachedPermissions();
+        $aux = $this->usuario('auxiliar');
+        $this->assertTrue($aux->can('delete bank accounts'));
+        $this->assertTrue($aux->can('edit orders'));
+        $this->actingAs($aux)->get(route('tienda.admin.bank-account.index'))->assertOk();
+    }
 }
