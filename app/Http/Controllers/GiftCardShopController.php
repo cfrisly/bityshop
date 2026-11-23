@@ -65,9 +65,12 @@ class GiftCardShopController extends Controller
             $payment->update(['remote_id' => $paymentRequest->getRemoteId()]);
         }
 
+        \App\Support\Pagos::enviarConfirmacion($order, $paymentMethod);
+
         return view('tarjetas-regalo.gracias', [
             'order' => $order,
             'paymentRequest' => $paymentRequest,
+            'paymentMethod' => $paymentMethod,
             'tarjeta' => GiftCard::where('order_id', $order->id)->first(),
         ]);
     }

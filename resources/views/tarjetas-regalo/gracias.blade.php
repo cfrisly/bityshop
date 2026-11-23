@@ -15,6 +15,7 @@
     </div>
     <h3>{{ __('Payment') }}</h3>
     {!! $paymentRequest->getHtmlSnippet(); !!}
+    @include('checkout._instrucciones_pago', ['paymentMethod' => $paymentMethod ?? null])
     <p class="mt-4">
         <a href="{{ route('home', ['section' => 'gift-cards']) }}" class="btn btn-outline-secondary">{{ __('Ver mis tarjetas de regalo') }}</a>
         <a href="{{ route('product.index') }}" class="btn btn-link">{{ __('Seguir comprando') }}</a>

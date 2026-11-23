@@ -121,9 +121,13 @@ class CheckoutController extends Controller
             ]);
         }
 
+        // Correo "Recibimos tu pedido" con el total y las instrucciones de pago
+        \App\Support\Pagos::enviarConfirmacion($order, $paymentMethod);
+
         return view('checkout.thankyou', [
             'order' => $order,
             'paymentRequest' => $paymentRequest,
+            'paymentMethod' => $paymentMethod,
         ]);
     }
 

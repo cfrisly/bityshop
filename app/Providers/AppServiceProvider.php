@@ -52,6 +52,8 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Tarjetas de regalo: se activan al completar el pedido y se cancelan/devuelven al cancelarlo
+        // Pedido completado: los pagos pendientes (transferencia, contra entrega) quedan como Pagados
+        \Illuminate\Support\Facades\Event::listen(\Vanilo\Order\Events\OrderWasCompleted::class, fn ($e) => \App\Support\Pagos::marcarPagados($e->getOrder()));
         \Illuminate\Support\Facades\Event::listen(\Vanilo\Order\Events\OrderWasCompleted::class, fn ($e) => \App\Support\TarjetasRegalo::alCompletarPedido($e->getOrder()));
         \Illuminate\Support\Facades\Event::listen(\Vanilo\Order\Events\OrderWasCancelled::class, fn ($e) => \App\Support\TarjetasRegalo::alCancelarPedido($e->getOrder()));
 

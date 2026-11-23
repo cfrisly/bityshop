@@ -54,6 +54,11 @@ class GiftCardTest extends TestCase
         $this->assertTrue($card->sePuedeUsar());
         $this->assertEquals(250, $card->balance);
         $this->assertNotNull($card->expires_at);
+
+        // El pago del pedido queda registrado como pagado
+        $pagoDelPedido = \Vanilo\Payment\Models\Payment::where('payable_id', $card->order_id)->firstOrFail();
+        $this->assertSame('paid', $pagoDelPedido->status->value());
+        $this->assertEquals(250, (float) $pagoDelPedido->amount_paid);
     }
 
     #[Test]

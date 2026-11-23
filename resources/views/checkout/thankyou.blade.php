@@ -19,6 +19,8 @@
 
         {!! $paymentRequest->getHtmlSnippet(); !!}
 
+        @include('checkout._instrucciones_pago', ['paymentMethod' => $paymentMethod ?? null])
+
         @unless($paymentRequest->willRedirect())
             @include('checkout._final_success_text')
         @endunless
