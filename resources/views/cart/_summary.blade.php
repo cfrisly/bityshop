@@ -28,17 +28,22 @@
     @endif
 </table>
 
-@php $sumTarjetas = \App\Support\TarjetasRegalo::saldoAplicado(); @endphp
+@php
+    $sumTarjetas = \App\Support\TarjetasRegalo::saldoAplicado();
+    // Las tarjetas que se compran no se pagan con otra tarjeta
+    $sumNoPagable = \App\Support\TarjetasRegalo::noPagableConTarjeta();
+    $sumUsado = max(0, min($sumTarjetas, $sumBase - $sumNoPagable));
+@endphp
 @if($sumTarjetas > 0)
 <table class="table table-borderless table-condensed mb-0">
     <tr class="text-success">
         <th class="pl-0">{{ __('Tarjeta de regalo') }}:</th>
-        <td data-resumen-tarjeta>-{{ format_price(min($sumTarjetas, $sumBase)) }}</td>
+        <td data-resumen-tarjeta>-{{ format_price($sumUsado) }}</td>
     </tr>
 </table>
 @endif
 
 <h5>{{ __('Total') }}:</h5>
-<h3 data-resumen-total data-base="{{ $sumBase }}" data-tarjeta="{{ $sumTarjetas }}">{{ format_price(max(0, $sumBase - $sumTarjetas)) }}</h3>
+<h3 data-resumen-total data-base="{{ $sumBase }}" data-tarjeta="{{ $sumTarjetas }}" data-no-pagable="{{ $sumNoPagable }}">{{ format_price($sumBase - $sumUsado) }}</h3>
 
 <hr>

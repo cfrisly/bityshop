@@ -351,7 +351,8 @@
                 </div>
                 @php
                     $totalAntesTarjeta = $subtotal + $discount + ($gift ? $giftCost : 0) + ($shipping['costo'] ?? 0);
-                    $repartoTarjetas = \App\Support\TarjetasRegalo::reparto($totalAntesTarjeta);
+                    $repartoTarjetas = \App\Support\TarjetasRegalo::reparto($totalAntesTarjeta - \App\Support\TarjetasRegalo::noPagableConTarjeta());
+                    $noPagable = \App\Support\TarjetasRegalo::noPagableConTarjeta();
                     $descuentoTarjeta = round($repartoTarjetas->sum('usa'), 2);
                 @endphp
                 @foreach($repartoTarjetas as $rt)
@@ -372,15 +373,15 @@
                             <span class="small text-nowrap">{{ __('saldo') }} Q{{ number_format($gc->balance, 2) }}</span>
                         </div>
                         @if($rt['maximo'] <= 0)
-                            <div class="small text-muted mt-2">{{ __('No hace falta para esta compra: tu saldo queda guardado.') }}</div>
+                            <div class="small text-muted mt-2">{{ $loop->first && $noPagable > 0 ? __('No se puede usar en esta compra: tu saldo queda guardado.') : __('No hace falta para esta compra: tu saldo queda guardado.') }}</div>
                         @else
                         <form action="{{ route('cart.giftcard.amount', $gc->code) }}" method="POST" class="mt-2">
                             @csrf
                             {{-- formnovalidate: no importa lo que haya escrito en el monto --}}
                             @if($usaTodo)
-                                <div class="ct-tarjeta-todo is-activo mb-2">✓ {{ !$cubreTodo ? __('Estás aprovechando todo tu saldo') : ($loop->first ? __('Tu tarjeta cubre toda tu compra') : __('Tu tarjeta cubre lo que faltaba')) }}</div>
+                                <div class="ct-tarjeta-todo is-activo mb-2">✓ {{ !$cubreTodo ? __('Estás aprovechando todo tu saldo') : (!$loop->first ? __('Tu tarjeta cubre lo que faltaba') : ($noPagable > 0 ? __('Tu tarjeta cubre todos tus productos') : __('Tu tarjeta cubre toda tu compra'))) }}</div>
                             @else
-                                <button name="maximo" value="1" formnovalidate class="ct-tarjeta-todo mb-2">✨ {{ !$cubreTodo ? __('Aprovechar todo mi saldo (:saldo)', ['saldo' => 'Q' . number_format($gc->balance, 2)]) : ($loop->first ? __('Pagar toda mi compra con esta tarjeta') : __('Pagar lo que falta con esta tarjeta')) }}</button>
+                                <button name="maximo" value="1" formnovalidate class="ct-tarjeta-todo mb-2">✨ {{ !$cubreTodo ? __('Aprovechar todo mi saldo (:saldo)', ['saldo' => 'Q' . number_format($gc->balance, 2)]) : (!$loop->first ? __('Pagar lo que falta con esta tarjeta') : ($noPagable > 0 ? __('Pagar todos mis productos con esta tarjeta') : __('Pagar toda mi compra con esta tarjeta'))) }}</button>
                             @endif
                             <label class="small fw-bold" for="tr-usar-{{ $gc->id }}">{{ $usaTodo ? __('¿Prefieres usar solo una parte?') : __('¿Cuánto quieres usar?') }}</label>
                             <div class="d-flex gap-2">
@@ -397,6 +398,9 @@
                         @endif
                     </div>
                 @endforeach
+                @if($noPagable > 0 && $repartoTarjetas->isNotEmpty())
+                    <div class="small text-muted mb-2">🎁 {{ __('Las tarjetas de regalo que compras no se pueden pagar con otra tarjeta de regalo.') }}</div>
+                @endif
                 @if(session('tarjeta_monto_error') || $errors->has('monto'))
                     <div class="text-danger small">{{ session('tarjeta_monto_error') ?: $errors->first('monto') }}</div>
                 @elseif(session('tarjeta_monto_ok'))
@@ -408,14 +412,16 @@
                 <div class="ct-total"><span>{{ __('Total') }}</span><x-precio :valor="$totalAntesTarjeta - $descuentoTarjeta"/></div>
                 @if($repartoTarjetas->isNotEmpty())
                     {{-- Vista previa al escribir el monto (se guarda al presionar "Usar") --}}
-                    <div class="small text-muted js-previa-tarjeta" style="display:none" data-total="{{ $totalAntesTarjeta }}"></div>
+                    <div class="small text-muted js-previa-tarjeta" style="display:none" data-total="{{ $totalAntesTarjeta }}" data-no-pagable="{{ $noPagable }}"></div>
                     <script>
                     (function () {
                         var previa = document.querySelector('.js-previa-tarjeta');
                         var texto = {!! json_encode(__('Con este monto pagarías :total. Presiona "Usar" para aplicarlo.'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!};
                         var fmt = function (v) { return 'Q' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
                         function pintar() {
-                            var resta = parseFloat(previa.dataset.total);
+                            // Las tarjetas que se compran no se pagan con otra tarjeta
+                            var noPagable = parseFloat(previa.dataset.noPagable || '0');
+                            var resta = parseFloat(previa.dataset.total) - noPagable;
                             document.querySelectorAll('.ct-tarjeta').forEach(function (c) {
                                 if (!c.querySelector('.js-usar-tarjeta')) { return; }
                                 var saldo = parseFloat(c.dataset.saldo), v = parseFloat(c.querySelector('.js-usar-tarjeta').value);
@@ -423,7 +429,7 @@
                                 resta -= usa;
                                 c.querySelector('.js-queda-tarjeta').textContent = fmt(saldo - usa);
                             });
-                            previa.textContent = texto.replace(':total', fmt(Math.max(0, resta)));
+                            previa.textContent = texto.replace(':total', fmt(Math.max(0, resta) + noPagable));
                             previa.style.display = '';
                         }
                         document.querySelectorAll('.js-usar-tarjeta').forEach(function (i) { i.addEventListener('input', pintar);

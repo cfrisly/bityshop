@@ -115,7 +115,13 @@ class GiftCardShopController extends Controller
     public function saldo(Request $request)
     {
         $codigo = trim((string) $request->input('codigo'));
+        if ($bloqueo = \App\Support\IntentosTarjeta::bloqueado($request)) {
+            return redirect()->route('gift-cards.index')->with('saldo_bloqueo', $bloqueo);
+        }
         $card = $codigo !== '' ? GiftCard::buscarPorCodigo($codigo) : null;
+        if ($codigo !== '' && !$card) {
+            \App\Support\IntentosTarjeta::fallo($request);
+        }
 
         return redirect()->route('gift-cards.index')
             ->with('saldo_codigo', $codigo)

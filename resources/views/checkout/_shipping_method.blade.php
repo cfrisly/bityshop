@@ -85,7 +85,7 @@
             var fmt = function (v) { return 'Q' + v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
             linea.textContent = costo === null ? @json(__('Elige una opción')) : (costo > 0 ? fmt(costo) : @json(__('Gratis')));
             var bruto = parseFloat(total.dataset.base) + (costo || 0);
-            var tarjeta = Math.min(parseFloat(total.dataset.tarjeta || '0'), bruto);
+            var tarjeta = Math.max(0, Math.min(parseFloat(total.dataset.tarjeta || '0'), bruto - parseFloat(total.dataset.noPagable || '0')));
             var lineaTarjeta = document.querySelector('[data-resumen-tarjeta]');
             if (lineaTarjeta) { lineaTarjeta.textContent = '-' + fmt(tarjeta); }
             total.textContent = fmt(bruto - tarjeta);

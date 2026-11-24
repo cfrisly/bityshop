@@ -75,6 +75,16 @@ class TarjetasRegalo
         });
     }
 
+    /** Tarjetas de regalo que se están comprando en el carrito: no se pagan con otra tarjeta de regalo */
+    public static function noPagableConTarjeta(): float
+    {
+        if (\Vanilo\Cart\Facades\Cart::isEmpty()) {
+            return 0.0;
+        }
+
+        return round((float) \Vanilo\Cart\Facades\Cart::getItems()->filter(fn ($i) => self::esTarjeta($i))->sum(fn ($i) => $i->price * $i->quantity), 2);
+    }
+
     /** El cliente elige cuánto usar de una tarjeta que ya aplicó (null = lo máximo posible) */
     public static function fijarMonto(string $codigo, ?float $monto): array
     {
@@ -145,8 +155,10 @@ class TarjetasRegalo
     public static function canjearEnPedido($order): float
     {
         $total = 0.0;
+        // Las tarjetas que se compran en este pedido no se pagan con otra tarjeta (se renovaría su vencimiento)
+        $noPagable = (float) $order->items->filter(fn ($i) => self::esTarjeta($i) || $i->product?->sku === self::SKU)->sum(fn ($i) => $i->price * $i->quantity);
         foreach (self::aplicadas() as $card) {
-            $restante = round((float) $order->total(), 2);
+            $restante = round((float) $order->total() - $noPagable, 2);
             if ($restante <= 0) {
                 break;
             }
@@ -331,12 +343,24 @@ class TarjetasRegalo
     /** Pedido cancelado: se cancelan las tarjetas que no se pagaron y se devuelve el saldo usado */
     public static function alCancelarPedido($order): void
     {
-        GiftCard::where('order_id', $order->id)->whereIn('status', [GiftCard::PENDIENTE_PAGO, GiftCard::PENDIENTE_AUTORIZACION])
-            ->update(['status' => GiftCard::CANCELADA]);
+        foreach (GiftCard::where('order_id', $order->id)->where('status', '!=', GiftCard::CANCELADA)->get() as $card) {
+            $usado = $card->anularPorPedido(__('Pedido :numero cancelado', ['numero' => $order->number]), auth()->id());
+            if ($usado > 0 && auth()->user()?->can('edit orders')) {
+                flash()->warning(__('La tarjeta :codigo de este pedido se anuló, pero ya se habían usado :monto.', ['codigo' => $card->codigoOculto(), 'monto' => 'Q' . number_format($usado, 2)]));
+            }
+        }
 
         $ids = DB::table('gift_card_transactions')->where('order_id', $order->id)->where('type', 'redeem')->pluck('gift_card_id')->unique();
         foreach (GiftCard::whereIn('id', $ids)->get() as $card) {
             $card->devolver($order->id, auth()->id());
+        }
+    }
+
+    /** Pedido reactivado: sus tarjetas vuelven a quedar pendientes de pago (si no se llegaron a usar) */
+    public static function alReactivarPedido($order): void
+    {
+        foreach (GiftCard::where('order_id', $order->id)->where('status', GiftCard::CANCELADA)->get() as $card) {
+            $card->reactivarPorPedido(auth()->id());
         }
     }
 

@@ -1687,5 +1687,15 @@
     "Código reenviado": "Código reenviado",
     "La regalaste: el código solo lo ve :nombre.": "La regalaste: el código solo lo ve :nombre.",
     "El código se muestra cuando la tarjeta ya está pagada, y solo a quien la recibe.": "El código se muestra cuando la tarjeta ya está pagada, y solo a quien la recibe.",
-    "Escribe el correo de quien recibe la tarjeta: ahí le llegará el código.": "Escribe el correo de quien recibe la tarjeta: ahí le llegará el código."
+    "Escribe el correo de quien recibe la tarjeta: ahí le llegará el código.": "Escribe el correo de quien recibe la tarjeta: ahí le llegará el código.",
+    "La tarjeta :codigo de este pedido se anuló, pero ya se habían usado :monto.": "La tarjeta :codigo de este pedido se anuló, pero ya se habían usado :monto.",
+    "Pedido :numero cancelado": "Pedido :numero cancelado",
+    "Anulada: se canceló su pedido": "Anulada: se canceló su pedido",
+    "Pedido reactivado": "Pedido reactivado",
+    "Esa forma de pago no está disponible. Elige otra.": "Esa forma de pago no está disponible. Elige otra.",
+    "Las tarjetas de regalo que compras no se pueden pagar con otra tarjeta de regalo.": "Las tarjetas de regalo que compras no se pueden pagar con otra tarjeta de regalo.",
+    "{1} Demasiados intentos con códigos que no sirven. Espera un minuto e inténtalo otra vez.|[2,*] Demasiados intentos con códigos que no sirven. Espera :count minutos e inténtalo otra vez.": "{1} Demasiados intentos con códigos que no sirven. Espera un minuto e inténtalo otra vez.|[2,*] Demasiados intentos con códigos que no sirven. Espera :count minutos e inténtalo otra vez.",
+    "Tu tarjeta cubre todos tus productos": "Tu tarjeta cubre todos tus productos",
+    "Pagar todos mis productos con esta tarjeta": "Pagar todos mis productos con esta tarjeta",
+    "No se puede usar en esta compra: tu saldo queda guardado.": "No se puede usar en esta compra: tu saldo queda guardado."
 }

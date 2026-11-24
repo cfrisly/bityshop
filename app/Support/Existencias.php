@@ -215,6 +215,12 @@ class Existencias
             }
         });
 
+        $clase::updated(function ($pedido) {
+            if ($pedido->wasChanged('status') && (string) ($pedido->getPrevious()['status'] ?? '') === 'cancelled') {
+                TarjetasRegalo::alReactivarPedido($pedido);
+            }
+        });
+
         // Un pedido que se borra sin haberse completado ya no se va a entregar
         $clase::deleting(function ($pedido) {
             if (in_array($pedido->status->value(), ['pending', 'processing'], true)) {

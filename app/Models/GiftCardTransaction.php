@@ -33,6 +33,8 @@ class GiftCardTransaction extends Model
             'refund' => __('Devolución'),
             'cancel' => __('Anulación'),
             'resend' => __('Código reenviado'),
+            'order_cancel' => __('Anulada: se canceló su pedido'),
+            'order_reopen' => __('Pedido reactivado'),
             default => $this->type,
         };
     }

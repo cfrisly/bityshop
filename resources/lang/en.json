@@ -742,5 +742,15 @@
     "Código reenviado": "Code resent",
     "La regalaste: el código solo lo ve :nombre.": "You gave it as a gift: only :nombre can see the code.",
     "El código se muestra cuando la tarjeta ya está pagada, y solo a quien la recibe.": "The code is shown once the card is paid, and only to the recipient.",
-    "Escribe el correo de quien recibe la tarjeta: ahí le llegará el código.": "Enter the recipient's email: the code will be sent there."
+    "Escribe el correo de quien recibe la tarjeta: ahí le llegará el código.": "Enter the recipient's email: the code will be sent there.",
+    "La tarjeta :codigo de este pedido se anuló, pero ya se habían usado :monto.": "Card :codigo from this order was voided, but :monto had already been used.",
+    "Pedido :numero cancelado": "Order :numero cancelled",
+    "Anulada: se canceló su pedido": "Voided: its order was cancelled",
+    "Pedido reactivado": "Order reactivated",
+    "Esa forma de pago no está disponible. Elige otra.": "That payment method isn't available. Choose another one.",
+    "Las tarjetas de regalo que compras no se pueden pagar con otra tarjeta de regalo.": "The gift cards you're buying can't be paid with another gift card.",
+    "{1} Demasiados intentos con códigos que no sirven. Espera un minuto e inténtalo otra vez.|[2,*] Demasiados intentos con códigos que no sirven. Espera :count minutos e inténtalo otra vez.": "{1} Too many attempts with invalid codes. Wait a minute and try again.|[2,*] Too many attempts with invalid codes. Wait :count minutes and try again.",
+    "Tu tarjeta cubre todos tus productos": "Your card covers all your products",
+    "Pagar todos mis productos con esta tarjeta": "Pay for all my products with this card",
+    "No se puede usar en esta compra: tu saldo queda guardado.": "It can't be used for this purchase: your balance stays on the card."
 }

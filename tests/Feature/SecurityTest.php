@@ -316,7 +316,7 @@ class SecurityTest extends TestCase
     {
         $c = $this->tarjeta();
         $o = OrderProxy::create(['number' => 'X-1', 'status' => 'pending', 'ordered_at' => now()]);
-        $o->items()->create(['product_type' => 'product', 'product_id' => 1, 'name' => 'x', 'quantity' => 1, 'price' => 60]);
+        $o->items()->create(['product_type' => 'product', 'product_id' => 999, 'name' => 'x', 'quantity' => 1, 'price' => 60]);
         session([\App\Support\TarjetasRegalo::SESION => [$c->code]]);
         \App\Support\TarjetasRegalo::canjearEnPedido($o->fresh());
         $this->assertSame(1, \DB::table('adjustments')->where('adjustable_id', $o->id)->count());

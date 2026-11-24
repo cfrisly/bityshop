@@ -75,7 +75,13 @@ class CartController extends Controller
     public function applyGiftCard(Request $request)
     {
         $request->validate(['tarjeta' => ['required', 'string', 'max:40']]);
+        if ($bloqueo = \App\Support\IntentosTarjeta::bloqueado($request)) {
+            return redirect()->route('cart.show')->with('tarjeta_error', $bloqueo);
+        }
         [$ok, $mensaje] = \App\Support\TarjetasRegalo::aplicar($request->input('tarjeta'));
+        if (!$ok) {
+            \App\Support\IntentosTarjeta::fallo($request);
+        }
 
         return $ok
             ? redirect()->route('cart.show')->with('tarjeta_ok', $mensaje)

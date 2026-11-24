@@ -22,7 +22,9 @@
                     <input type="text" name="codigo" class="form-control" placeholder="BITY-XXXX-XXXX-XXXX" value="{{ session('saldo_codigo') }}" required maxlength="40">
                     <button class="btn btn-outline-secondary">{{ __('Consultar') }}</button>
                 </form>
-                @if(session()->has('saldo_resultado'))
+                @if(session('saldo_bloqueo'))
+                    <div class="alert alert-warning mt-3 mb-0">{{ session('saldo_bloqueo') }}</div>
+                @elseif(session()->has('saldo_resultado'))
                     @php $r = session('saldo_resultado'); @endphp
                     @if($r)
                         <div class="mt-3">

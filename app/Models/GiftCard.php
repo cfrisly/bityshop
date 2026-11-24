@@ -226,13 +226,49 @@ class GiftCard extends Model
         });
     }
 
+    /** Se canceló el pedido en que se compró: deja de servir. Devuelve cuánto se había usado */
+    public function anularPorPedido(string $nota, ?int $userId = null): float
+    {
+        return DB::transaction(function () use ($nota, $userId) {
+            $card = static::whereKey($this->id)->lockForUpdate()->first();
+            if (in_array($card->status, [self::CANCELADA, self::RECHAZADA], true)) {
+                return 0.0;
+            }
+            $saldo = (float) $card->balance;
+            $usado = $card->status === self::ACTIVA ? round(max(0, $card->initial_amount - $saldo), 2) : 0.0;
+            $card->update(['status' => self::CANCELADA, 'balance' => 0]);
+            $card->registrar('order_cancel', -$saldo, $card->order_id, $userId, $nota);
+            $this->setRawAttributes($card->getAttributes(), true);
+
+            return $usado;
+        });
+    }
+
+    /** Se reactivó el pedido: vuelve a quedar pendiente de pago, solo si se anuló con el pedido y no se había usado */
+    public function reactivarPorPedido(?int $userId = null): bool
+    {
+        return DB::transaction(function () use ($userId) {
+            $card = static::whereKey($this->id)->lockForUpdate()->first();
+            $ultimo = $card->transactions()->first();
+            if ($card->status !== self::CANCELADA || $ultimo?->type !== 'order_cancel' || $card->transactions()->whereIn('type', ['redeem', 'refund'])->exists()) {
+                return false;
+            }
+            $card->update(['status' => self::PENDIENTE_PAGO, 'balance' => 0, 'activated_at' => null, 'expires_at' => null]);
+            $card->registrar('order_reopen', 0, $card->order_id, $userId);
+            $this->setRawAttributes($card->getAttributes(), true);
+
+            return true;
+        });
+    }
+
     /** Devuelve a la tarjeta lo que se usó en un pedido cancelado */
     public function devolver(int $orderId, ?int $userId = null): float
     {
         return DB::transaction(function () use ($orderId, $userId) {
             $card = static::whereKey($this->id)->lockForUpdate()->first();
             $usado = -(float) $card->transactions()->where('order_id', $orderId)->whereIn('type', ['redeem', 'refund'])->sum('amount');
-            if ($usado <= 0.004) {
+            // A una tarjeta anulada no se le devuelve saldo
+            if ($usado <= 0.004 || $card->status === self::CANCELADA) {
                 return 0.0;
             }
             $card->update(['balance' => round($card->balance + $usado, 4)]);

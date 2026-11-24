@@ -38,12 +38,15 @@ class CheckoutRequest extends FormRequest
                 Rule::requiredIf(fn () => ShippingMethodProxy::actives()->exists() && \App\Support\TarjetasRegalo::carritoRequiereEnvio()),
                 'nullable', 'integer',
             ],
-            'paymentMethod' => ['required', 'exists:payment_methods,id', function ($attr, $valor, $fail) {
-                // Con tarjetas de regalo en el carrito no se paga contra entrega
-                $metodo = \Vanilo\Payment\Models\PaymentMethod::find($valor);
-                if (\App\Support\Pagos::esContraEntrega($metodo) && !\App\Support\Pagos::formasDePagoDelCarrito()->contains('id', $metodo->id)) {
-                    $fail(__('Tu carrito tiene una tarjeta de regalo: no se puede pagar contra entrega. Elige otra forma de pago.'));
+            'paymentMethod' => ['required', function ($attr, $valor, $fail) {
+                // Solo las activas; con tarjetas de regalo en el carrito no se paga contra entrega
+                if (is_scalar($valor) && \App\Support\Pagos::formasDePagoDelCarrito()->contains(fn ($m) => (string) $m->id === (string) $valor)) {
+                    return;
                 }
+                $metodo = is_scalar($valor) ? \Vanilo\Payment\Models\PaymentMethod::find($valor) : null;
+                $fail(\App\Support\Pagos::esContraEntrega($metodo) && $metodo->is_enabled
+                    ? __('Tu carrito tiene una tarjeta de regalo: no se puede pagar contra entrega. Elige otra forma de pago.')
+                    : __('Esa forma de pago no está disponible. Elige otra.'));
             }]
         ];
     }
