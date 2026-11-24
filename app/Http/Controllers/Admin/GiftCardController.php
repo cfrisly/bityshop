@@ -4,19 +4,17 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\GiftCard;
-use App\Notifications\TarjetaPendienteAutorizacion;
 use App\Support\TarjetasRegalo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 
 /**
  * Admin → Tienda → Tarjetas de regalo.
  *
  * Emitir: cualquier usuario con "create gift cards" (rol admin). La tarjeta queda
  * PENDIENTE DE AUTORIZACIÓN y no se puede usar.
- * Autorizar / rechazar: solo con el permiso "approve gift cards" (rol gerente), y
- * nunca quien la emitió. Al autorizarla se activa y se envía por correo.
+ * Autorizar / rechazar: solo con el permiso "approve gift cards", y nunca quien la
+ * emitió, la compró o la recibe (tampoco el superusuario). Al autorizarla se activa y se envía por correo.
  */
 class GiftCardController extends Controller
 {
@@ -48,7 +46,12 @@ class GiftCardController extends Controller
 
     public function create()
     {
-        return view('admin.gift-card.create');
+        // Otros usuarios a los que se les puede asignar (uno mismo no)
+        $usuarios = \App\User::where('is_active', true)->where('id', '!=', request()->user()->id)
+            ->orderBy('name')->limit(1000)->get(['id', 'name', 'email'])
+            ->reject(fn ($u) => GiftCard::mismoCorreo($u->email, request()->user()->email));
+
+        return view('admin.gift-card.create', ['usuarios' => $usuarios]);
     }
 
     /** Emite una tarjeta: queda pendiente hasta que un gerente la autorice */
@@ -57,7 +60,11 @@ class GiftCardController extends Controller
         $data = $request->validate([
             'monto' => ['required', 'numeric', 'min:1', 'max:100000'],
             'recipient_name' => ['required', 'string', 'max:100'],
-            'recipient_email' => ['required', 'email', 'max:150'],
+            'recipient_email' => ['required', 'email', 'max:150', function ($attr, $valor, $fail) use ($request) {
+                if (GiftCard::mismoCorreo($valor, $request->user()->email)) {
+                    $fail(__('No puedes emitir una tarjeta para ti mismo. Asígnala a otro usuario.'));
+                }
+            }],
             'message' => ['nullable', 'string', 'max:300'],
             'issue_reason' => ['required', 'string', 'min:5', 'max:500'],
         ], [
@@ -78,11 +85,7 @@ class GiftCardController extends Controller
             'issue_reason' => $data['issue_reason'],
         ]);
 
-        // Aviso por correo a los gerentes (menos a quien la emitió)
-        $gerentes = \App\User::all()->filter(fn ($u) => $u->id !== $request->user()->id && $u->is_active && $u->can(self::PERMISO_AUTORIZAR));
-        if ($gerentes->isNotEmpty()) {
-            Notification::send($gerentes, new TarjetaPendienteAutorizacion($card));
-        }
+        TarjetasRegalo::avisarAutorizadores($card);
 
         flash()->info(__('La tarjeta :codigo quedó pendiente de autorización (gerente, administrador o superusuario).', ['codigo' => $card->codigoOculto()]));
 
@@ -165,10 +168,7 @@ class GiftCardController extends Controller
         if (!$user->can(self::PERMISO_AUTORIZAR)) {
             return __('Solo un gerente, administrador o superusuario puede autorizar tarjetas de regalo.');
         }
-        if ((int) $card->issued_by === (int) $user->id) {
-            return __('No puedes autorizar una tarjeta que tú mismo emitiste. Otra persona autorizada la tiene que autorizar.');
-        }
 
-        return null;
+        return $card->conflictoCon($user);
     }
 }

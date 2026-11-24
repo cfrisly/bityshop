@@ -1,0 +1,188 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\GiftCard;
+use App\Models\PaymentReceipt;
+use App\Notifications\TarjetaPendienteAutorizacion;
+use App\Notifications\TarjetaRegaloActivada;
+use App\Support\Superusuario;
+use App\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Konekt\Acl\Models\RoleProxy;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+use Vanilo\Order\Models\OrderProxy;
+use Vanilo\Payment\Models\PaymentMethod;
+
+/** Nadie puede autorizarse una tarjeta: ni quien la emite, ni quien la compra, ni quien la recibe */
+class GiftCardApprovalTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Notification::fake();
+        Storage::fake('local');
+    }
+
+    private function usuario(string $email, ?string $rol = null): User
+    {
+        $u = User::create(['name' => 'Usuario ' . $email, 'email' => $email, 'password' => bcrypt('secreta123'), 'type' => $rol ? 'admin' : 'client']);
+        $u->email_verified_at = now();
+        $u->save();
+        if ($rol) {
+            $u->assignRole(RoleProxy::firstOrCreate(['name' => $rol]));
+        }
+
+        return $u;
+    }
+
+    private function emitir(User $quien, string $para = 'cliente@example.com')
+    {
+        return $this->actingAs($quien)->post(route('tienda.admin.gift-card.store'), [
+            'monto' => 100, 'recipient_name' => 'Cliente', 'recipient_email' => $para, 'issue_reason' => 'Compensación por pedido dañado',
+        ]);
+    }
+
+    private function comprar(User $quien, string $para = '')
+    {
+        $pago = PaymentMethod::create(['name' => 'Transferencia', 'gateway' => 'null', 'is_enabled' => true]);
+        $this->actingAs($quien)->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 250, 'recipient_email' => $para, 'paymentMethod' => $pago->id])->assertOk();
+
+        return GiftCard::firstOrFail();
+    }
+
+    public static function roles(): array
+    {
+        return ['superusuario' => [Superusuario::ROL], 'admin' => ['admin']];
+    }
+
+    #[Test]
+    #[DataProvider('roles')]
+    public function quien_emite_no_puede_autorizar_ni_rechazar_y_otro_usuario_si(string $rol)
+    {
+        $emisor = $this->usuario('emisor@example.com', $rol);
+        $otro = $this->usuario('otro@example.com', $rol);
+        $this->emitir($emisor)->assertRedirect();
+        $card = GiftCard::firstOrFail();
+
+        $this->actingAs($emisor)->get(route('tienda.admin.gift-card.show', $card))->assertOk()->assertDontSee('Autorizar y enviar');
+        $this->actingAs($emisor)->post(route('tienda.admin.gift-card.approve', $card))->assertForbidden();
+        $this->actingAs($emisor)->post(route('tienda.admin.gift-card.reject', $card), ['rejection_reason' => 'no procede'])->assertForbidden();
+        $this->assertSame(GiftCard::PENDIENTE_AUTORIZACION, $card->fresh()->status);
+
+        $this->actingAs($otro)->post(route('tienda.admin.gift-card.approve', $card))->assertRedirect();
+        $this->assertTrue($card->fresh()->sePuedeUsar());
+        $this->assertSame($otro->id, (int) $card->fresh()->approved_by);
+    }
+
+    #[Test]
+    #[DataProvider('roles')]
+    public function no_se_puede_emitir_una_tarjeta_para_uno_mismo(string $rol)
+    {
+        $emisor = $this->usuario('emisor@example.com', $rol);
+        $this->emitir($emisor, ' EMISOR@example.com ')->assertSessionHasErrors('recipient_email');
+        $this->assertSame(0, GiftCard::count());
+    }
+
+    #[Test]
+    public function quien_recibe_la_tarjeta_tampoco_la_puede_autorizar()
+    {
+        $emisor = $this->usuario('emisor@example.com', Superusuario::ROL);
+        $recibe = $this->usuario('recibe@example.com', Superusuario::ROL);
+        $tercero = $this->usuario('tercero@example.com', 'gerente');
+        $this->emitir($emisor, 'Recibe@example.com')->assertRedirect();
+        $card = GiftCard::firstOrFail();
+
+        $this->actingAs($recibe)->post(route('tienda.admin.gift-card.approve', $card))->assertForbidden();
+        Notification::assertNotSentTo($recibe, TarjetaPendienteAutorizacion::class);
+        Notification::assertSentTo($tercero, TarjetaPendienteAutorizacion::class);
+
+        $this->actingAs($tercero)->post(route('tienda.admin.gift-card.approve', $card))->assertRedirect();
+        $this->assertTrue($card->fresh()->sePuedeUsar());
+    }
+
+    #[Test]
+    public function quien_compra_no_la_activa_completando_su_propio_pedido()
+    {
+        $super = $this->usuario('super@example.com', Superusuario::ROL);
+        $otro = $this->usuario('otro@example.com', Superusuario::ROL);
+        $card = $this->comprar($super);
+
+        $this->actingAs($super)->put(route('vanilo.admin.order.update', $card->order_id), ['status' => 'completed'])->assertRedirect();
+        $this->assertSame('completed', OrderProxy::find($card->order_id)->status->value());
+        $this->assertSame(GiftCard::PENDIENTE_AUTORIZACION, $card->fresh()->status);
+        $this->assertFalse($card->fresh()->sePuedeUsar());
+        Notification::assertSentTo($otro, TarjetaPendienteAutorizacion::class);
+        Notification::assertNotSentTo($super, TarjetaPendienteAutorizacion::class);
+
+        $this->actingAs($super)->post(route('tienda.admin.gift-card.approve', $card))->assertForbidden();
+        // Repetir el cambio de estado tampoco la activa
+        $this->actingAs($super)->put(route('vanilo.admin.order.update', $card->order_id), ['status' => 'pending']);
+        $this->actingAs($super)->put(route('vanilo.admin.order.update', $card->order_id), ['status' => 'completed']);
+        $this->assertFalse($card->fresh()->sePuedeUsar());
+
+        $this->actingAs($otro)->post(route('tienda.admin.gift-card.approve', $card))->assertRedirect();
+        $this->assertTrue($card->fresh()->sePuedeUsar());
+        Notification::assertSentOnDemand(TarjetaRegaloActivada::class);
+    }
+
+    #[Test]
+    public function quien_compra_no_la_activa_aceptando_su_propio_comprobante()
+    {
+        $super = $this->usuario('super@example.com', Superusuario::ROL);
+        $card = $this->comprar($super);
+        $this->actingAs($super)->post(route('orders.receipt.store', $card->order_id), ['comprobante' => UploadedFile::fake()->image('b.jpg'), 'reference' => '1'])->assertSessionHas('success');
+        $this->actingAs($super)->post(route('tienda.admin.receipt.accept', PaymentReceipt::firstOrFail()));
+        $this->assertFalse($card->fresh()->sePuedeUsar());
+    }
+
+    #[Test]
+    public function quien_recibe_una_tarjeta_comprada_no_la_activa_confirmando_el_pago()
+    {
+        $cliente = $this->usuario('cliente@example.com');
+        $super = $this->usuario('super@example.com', Superusuario::ROL);
+        $card = $this->comprar($cliente, 'super@example.com');
+        $this->actingAs($super)->put(route('vanilo.admin.order.update', $card->order_id), ['status' => 'completed']);
+        $this->assertSame(GiftCard::PENDIENTE_AUTORIZACION, $card->fresh()->status);
+    }
+
+    #[Test]
+    public function si_otra_persona_confirma_el_pago_se_activa_como_siempre()
+    {
+        $super = $this->usuario('super@example.com', Superusuario::ROL);
+        $otro = $this->usuario('otro@example.com', Superusuario::ROL);
+        $card = $this->comprar($super);
+        $this->actingAs($otro)->put(route('vanilo.admin.order.update', $card->order_id), ['status' => 'completed']);
+        $this->assertTrue($card->fresh()->sePuedeUsar());
+    }
+
+    #[Test]
+    public function si_se_cancela_el_pedido_la_tarjeta_por_autorizar_tambien_se_cancela()
+    {
+        $super = $this->usuario('super@example.com', Superusuario::ROL);
+        $card = $this->comprar($super);
+        $this->actingAs($super)->put(route('vanilo.admin.order.update', $card->order_id), ['status' => 'completed']);
+        $this->actingAs($super)->put(route('vanilo.admin.order.update', $card->order_id), ['status' => 'cancelled']);
+        $this->assertSame(GiftCard::CANCELADA, $card->fresh()->status);
+    }
+
+    #[Test]
+    public function al_emitir_se_puede_elegir_a_otro_usuario_registrado_pero_no_a_uno_mismo()
+    {
+        $this->usuario('cliente@example.com');
+        $super = $this->usuario('super@example.com', Superusuario::ROL);
+        $this->actingAs($super)->get(route('tienda.admin.gift-card.create'))->assertOk()
+            ->assertSee('value="cliente@example.com"', false)
+            ->assertDontSee('value="super@example.com"', false);
+
+        $this->emitir($super, 'cliente@example.com')->assertRedirect();
+        $this->assertSame('cliente@example.com', GiftCard::firstOrFail()->recipient_email);
+    }
+}

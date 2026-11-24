@@ -244,7 +244,22 @@ class TarjetasRegalo
     /** Pedido completado (pago confirmado): se activan las tarjetas compradas y se envían por correo */
     public static function alCompletarPedido($order): void
     {
+        $quien = auth()->user();
+        // Solo el personal confirma pagos en el admin
+        $esPersonal = $quien && $quien->can('edit orders');
+
         foreach (GiftCard::where('order_id', $order->id)->where('status', GiftCard::PENDIENTE_PAGO)->get() as $card) {
+            // Quien la compró o la recibe no puede confirmar el pago y activársela: la autoriza otra persona
+            if ($esPersonal && $card->conflictoCon($quien)) {
+                $card->update([
+                    'status' => GiftCard::PENDIENTE_AUTORIZACION,
+                    'issued_by' => $quien->id,
+                    'issue_reason' => __('Compra del pedido :numero: el pago lo confirmó quien la compró o la recibe.', ['numero' => $order->number]),
+                ]);
+                self::avisarAutorizadores($card);
+                flash()->warning(__('La tarjeta :codigo quedó pendiente de autorización: la compraste tú o es para ti, así que la tiene que autorizar otra persona.', ['codigo' => $card->codigoOculto()]));
+                continue;
+            }
             $card->activar(auth()->id(), __('Pago del pedido :numero confirmado', ['numero' => $order->number]));
             self::enviar($card->fresh());
         }
@@ -253,12 +268,27 @@ class TarjetasRegalo
     /** Pedido cancelado: se cancelan las tarjetas que no se pagaron y se devuelve el saldo usado */
     public static function alCancelarPedido($order): void
     {
-        GiftCard::where('order_id', $order->id)->where('status', GiftCard::PENDIENTE_PAGO)
+        GiftCard::where('order_id', $order->id)->whereIn('status', [GiftCard::PENDIENTE_PAGO, GiftCard::PENDIENTE_AUTORIZACION])
             ->update(['status' => GiftCard::CANCELADA]);
 
         $ids = DB::table('gift_card_transactions')->where('order_id', $order->id)->where('type', 'redeem')->pluck('gift_card_id')->unique();
         foreach (GiftCard::whereIn('id', $ids)->get() as $card) {
             $card->devolver($order->id, auth()->id());
+        }
+    }
+
+    /** Aviso por correo a quienes la pueden autorizar (no a quien la emitió, la compró o la recibe) */
+    public static function avisarAutorizadores(GiftCard $card): void
+    {
+        $personas = \App\User::all()->filter(fn ($u) => $u->is_active
+            && $u->can(\App\Http\Controllers\Admin\GiftCardController::PERMISO_AUTORIZAR)
+            && $card->conflictoCon($u) === null);
+
+        try {
+            Notification::send($personas, new \App\Notifications\TarjetaPendienteAutorizacion($card));
+        } catch (\Throwable $e) {
+            // Si el correo falla, la tarjeta igual queda pendiente en el admin
+            report($e);
         }
     }
 

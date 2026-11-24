@@ -11,7 +11,7 @@
             <x-slot:title>{{ __('Emitir tarjeta de regalo') }}</x-slot:title>
 
             <div class="alert alert-info">
-                {{ __('La tarjeta quedará PENDIENTE DE AUTORIZACIÓN y no se podrá usar hasta que otra persona autorizada (gerente, administrador o superusuario) la autorice. Quien la emite no puede autorizarla.') }}
+                {{ __('La tarjeta quedará PENDIENTE DE AUTORIZACIÓN y no se podrá usar hasta que otra persona autorizada (gerente, administrador o superusuario) la autorice. Quien la emite no puede autorizarla, ni emitirla para sí mismo.') }}
             </div>
 
             <div class="row g-3">
@@ -27,7 +27,13 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label fw-bold" for="recipient_email">{{ __('Correo de quien la recibe') }}</label>
-                    <input type="email" name="recipient_email" id="recipient_email" class="form-control @error('recipient_email') is-invalid @enderror" value="{{ old('recipient_email') }}" required maxlength="150">
+                    <input type="email" name="recipient_email" id="recipient_email" class="form-control @error('recipient_email') is-invalid @enderror" value="{{ old('recipient_email') }}" required maxlength="150" list="usuarios-tarjeta">
+                    <datalist id="usuarios-tarjeta">
+                        @foreach($usuarios as $u)
+                            <option value="{{ $u->email }}">{{ $u->name }}</option>
+                        @endforeach
+                    </datalist>
+                    <div class="form-text">{{ __('Elige un usuario registrado (escribe su nombre o correo) o escribe el correo de otra persona.') }}</div>
                     @error('recipient_email') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
                 <div class="col-12">
@@ -47,4 +53,15 @@
             </x-slot:footer>
         </x-appshell::card>
     </form>
+
+    <script>
+    // Al elegir un usuario registrado se llena su nombre
+    (function () {
+        var correo = document.getElementById('recipient_email'), nombre = document.getElementById('recipient_name');
+        correo.addEventListener('input', function () {
+            var opcion = Array.prototype.find.call(document.querySelectorAll('#usuarios-tarjeta option'), function (o) { return o.value === correo.value; });
+            if (opcion) { nombre.value = opcion.textContent.trim(); }
+        });
+    })();
+    </script>
 @stop
