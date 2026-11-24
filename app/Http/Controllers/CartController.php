@@ -105,6 +105,10 @@ class CartController extends Controller
         }
         $cart_item->quantity = min($qty, 999);
         $cart_item->save();
+        // Guardar la cantidad no avisa a Vanilo: se recalculan promociones y envío con el carrito al día
+        $cart = Cart::model();
+        $cart->load('items');
+        event(new \Vanilo\Cart\Events\CartUpdated($cart));
 
         return redirect()->route('cart.show');
     }

@@ -73,6 +73,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\Vanilo\Foundation\Listeners\CalculatePromotions::class, \App\Listeners\CalculatePromotions::class);
         // Envío gratis: las tarjetas de regalo no cuentan
         $this->app->bind(\Vanilo\Foundation\Listeners\CalculateShippingFees::class, \App\Listeners\CalculateShippingFees::class);
+        // Correcciones a Vanilo: la cantidad mínima daba error 500 y el descuento escalonado se aplicaba dos veces
+        \Vanilo\Promotion\PromotionRuleTypes::override(\Vanilo\Promotion\Rules\CartQuantity::ID, \App\Promociones\CantidadMinima::class);
+        \Vanilo\Promotion\PromotionActionTypes::override(\Vanilo\Promotion\Actions\StaggeredDiscount::DEFAULT_ID, \App\Promociones\DescuentoEscalonado::class);
 
         // Menú del admin: Configuración → Logos de temporada
         $this->app->booted(function () {
