@@ -1623,5 +1623,7 @@
     "¡Pocas existencias! No te quedes sin el tuyo": "¡Pocas existencias! No te quedes sin el tuyo",
     "Agotado": "Agotado",
     "{1} ¡Solo queda 1!|[2,*] ¡Solo quedan :count!": "{1} ¡Solo queda 1!|[2,*] ¡Solo quedan :count!",
-    "Ya no hay existencias": "Ya no hay existencias"
+    "Ya no hay existencias": "Ya no hay existencias",
+    "Copiar": "Copiar",
+    "¡Copiado!": "¡Copiado!"
 }

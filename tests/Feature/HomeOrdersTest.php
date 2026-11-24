@@ -137,4 +137,21 @@ class HomeOrdersTest extends TestCase
         $this->get(route('home', ['section' => 'gift-cards']))->assertOk()
             ->assertSeeInOrder(['Mis tarjetas de regalo', 'Comprar una tarjeta de regalo']);
     }
+
+    #[Test]
+    public function cada_tarjeta_de_regalo_muestra_todos_sus_datos()
+    {
+        $base = ['initial_amount' => 250, 'balance' => 0, 'source' => \App\Models\GiftCard::COMPRA, 'purchaser_id' => $this->cliente->id, 'recipient_name' => 'Ana', 'recipient_email' => $this->cliente->email];
+        $activa = \App\Models\GiftCard::create($base + ['code' => 'BITY-AAAA-BBBB-CCCC', 'status' => \App\Models\GiftCard::PENDIENTE_PAGO]);
+        $activa->activar();
+        $activa->canjear(50, 1);
+        $pendiente = \App\Models\GiftCard::create(['code' => 'BITY-DDDD-EEEE-FFFF', 'status' => \App\Models\GiftCard::PENDIENTE_PAGO, 'recipient_name' => 'Luis'] + $base);
+
+        foreach ([route('home', ['section' => 'gift-cards']), route('gift-cards.index')] as $url) {
+            $this->get($url)->assertOk()
+                ->assertSee('BITY-AAAA-BBBB-CCCC')->assertSee('Q200.00')->assertSee('Q250.00')->assertSee('Activa')
+                ->assertSee($activa->fresh()->expires_at->format('d/m/Y'))->assertSee('Copiar')
+                ->assertSee('BITY-****-****-FFFF')->assertDontSee($pendiente->code)->assertSee('Luis')->assertSee('Pendiente de pago');
+        }
+    }
 }

@@ -678,5 +678,7 @@
     "¡Pocas existencias! No te quedes sin el tuyo": "Low stock! Don't miss yours",
     "Agotado": "Sold out",
     "{1} ¡Solo queda 1!|[2,*] ¡Solo quedan :count!": "{1} Only 1 left!|[2,*] Only :count left!",
-    "Ya no hay existencias": "Out of stock"
+    "Ya no hay existencias": "Out of stock",
+    "Copiar": "Copy",
+    "¡Copiado!": "Copied!"
 }
