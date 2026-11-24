@@ -37,6 +37,8 @@ class Kernel extends HttpKernel
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\CuponesDeSesion::class,
             \App\Http\Middleware\EstablecerIdioma::class,
+            \App\Http\Middleware\UsuarioActivo::class,
+            \App\Http\Middleware\ProtegerSuperusuario::class,
         ],
 
         'api' => [

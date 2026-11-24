@@ -29,7 +29,9 @@ class GiftCardController extends Controller
             ->with(['issuer', 'approver', 'purchaser'])
             ->when($estado, fn ($q) => $q->where('status', $estado))
             ->when($buscar !== '', fn ($q) => $q->where(fn ($w) => $w
-                ->where('code', 'like', '%' . str_replace(['%', '_'], ['\%', '\_'], strtoupper($buscar)) . '%')
+                // Código completo o los últimos 4: buscar por partes permitiría adivinarlo
+                ->where('code', GiftCard::normalizarCodigo($buscar))
+                ->when(preg_match('/^[A-Za-z0-9]{4}$/', $buscar), fn ($c) => $c->orWhere('code', 'like', '%-' . strtoupper($buscar)))
                 ->orWhere('recipient_email', 'like', '%' . str_replace(['%', '_'], ['\%', '\_'], $buscar) . '%')
                 ->orWhere('recipient_name', 'like', '%' . str_replace(['%', '_'], ['\%', '\_'], $buscar) . '%')))
             ->latest('id')
@@ -131,6 +133,17 @@ class GiftCardController extends Controller
         ]);
 
         flash()->warning(__('La tarjeta :codigo no fue autorizada.', ['codigo' => $giftCard->codigoOculto()]));
+
+        return redirect()->route('tienda.admin.gift-card.show', $giftCard);
+    }
+
+    /** Reenvía el código a quien recibe la tarjeta (el personal no lo ve) */
+    public function resend(Request $request, GiftCard $giftCard)
+    {
+        abort_unless($giftCard->sePuedeUsar(), 422, __('Esta tarjeta ya no está vigente.'));
+        TarjetasRegalo::enviar($giftCard);
+        $giftCard->registrar('resend', 0, null, $request->user()->id);
+        flash()->success(__('Código reenviado a :correo.', ['correo' => $giftCard->recipient_email ?: $giftCard->purchaser?->email]));
 
         return redirect()->route('tienda.admin.gift-card.show', $giftCard);
     }

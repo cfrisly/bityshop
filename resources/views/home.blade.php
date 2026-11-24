@@ -152,6 +152,15 @@
 
                     <div class="card-body">
 
+                        @if (session('error'))
+                            <div class="alert alert-danger">{{ session('error') }}</div>
+                        @endif
+                        @if ($user->pending_email)
+                            <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <span>{{ __('Falta confirmar tu correo nuevo: :correo. Abre el enlace que te enviamos; mientras tanto sigues con el anterior.', ['correo' => $user->pending_email]) }}</span>
+                                <form action="{{ route('email.change.cancel') }}" method="POST">@csrf<button class="btn btn-sm btn-outline-secondary">{{ __('Cancelar el cambio') }}</button></form>
+                            </div>
+                        @endif
                         @if (session('success'))
                             <div class="alert alert-success">{{ session('success') }}</div>
                         @endif

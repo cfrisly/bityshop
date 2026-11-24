@@ -11,11 +11,7 @@
             <x-slot:title>{{ __('Detalles') }}</x-slot:title>
             <table class="table table-sm mb-0">
                 <tr><th class="w-40">{{ __('Código') }}</th><td>
-                    @if($card->status === \App\Models\GiftCard::ACTIVA)
-                        <code class="fs-6 user-select-all">{{ $card->code }}</code>
-                    @else
-                        <code>{{ $card->codigoOculto() }}</code> <small class="text-muted">({{ __('se muestra completo cuando está activa') }})</small>
-                    @endif
+                    <code>{{ $card->codigoOculto() }}</code> <small class="text-muted">({{ __('el código completo solo lo ve quien recibe la tarjeta') }})</small>
                 </td></tr>
                 <tr><th>{{ __('Estado') }}</th><td><span class="badge bg-{{ $card->estadoColor() }}">{{ $card->estadoTexto() }}</span></td></tr>
                 <tr><th>{{ __('Monto') }}</th><td>Q{{ number_format($card->initial_amount, 2) }}</td></tr>
@@ -88,6 +84,16 @@
         @endif
 
         @can('edit gift cards')
+            @if($card->sePuedeUsar())
+                <x-appshell::card accent="info">
+                    <x-slot:title>{{ __('Reenviar al cliente') }}</x-slot:title>
+                    <p class="small text-muted">{{ __('Envía otra vez el código por correo a :correo.', ['correo' => $card->recipient_email ?: $card->purchaser?->email]) }}</p>
+                    <form method="POST" action="{{ route('tienda.admin.gift-card.resend', $card) }}">
+                        @csrf
+                        <button class="btn btn-sm btn-outline-primary">{{ __('Reenviar código') }}</button>
+                    </form>
+                </x-appshell::card>
+            @endif
             @if(!in_array($card->status, [\App\Models\GiftCard::CANCELADA, \App\Models\GiftCard::RECHAZADA], true))
                 <x-appshell::card accent="danger">
                     <x-slot:title>{{ __('Anular tarjeta') }}</x-slot:title>

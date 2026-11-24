@@ -23,7 +23,7 @@
 
         <form method="GET" class="row g-2 mb-3">
             <div class="col-md-5">
-                <input type="text" name="buscar" class="form-control form-control-sm" value="{{ $buscar }}" placeholder="{{ __('Buscar por código, nombre o correo') }}">
+                <input type="text" name="buscar" class="form-control form-control-sm" value="{{ $buscar }}" placeholder="{{ __('Últimos 4 del código, nombre o correo') }}">
             </div>
             <div class="col-md-4">
                 <select name="estado" class="form-select form-select-sm">

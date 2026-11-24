@@ -153,7 +153,7 @@ class TarjetasRegalo
             $usado = $card->canjear(min($restante, self::limite($card)), $order->id, auth()->id());
             if ($usado > 0) {
                 $order->adjustments()->create(new SimpleDiscount($usado))
-                    ->update(['title' => __('Tarjeta de regalo :codigo', ['codigo' => $card->codigoOculto()]), 'origin' => $card->code]);
+                    ->update(['title' => __('Tarjeta de regalo :codigo', ['codigo' => $card->codigoOculto()]), 'origin' => $card->codigoOculto()]);
                 $order->refresh();
                 $total += $usado;
             }

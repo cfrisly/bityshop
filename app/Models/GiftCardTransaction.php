@@ -32,6 +32,7 @@ class GiftCardTransaction extends Model
             'redeem' => __('Uso en pedido'),
             'refund' => __('Devolución'),
             'cancel' => __('Anulación'),
+            'resend' => __('Código reenviado'),
             default => $this->type,
         };
     }

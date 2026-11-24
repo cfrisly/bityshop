@@ -102,6 +102,10 @@ class HomeController extends Controller
             'province_id.exists'       => __('El departamento no corresponde al país.'),
         ]);
 
+        // Un correo nuevo se usa hasta que se confirma desde ese correo (si no, se podría usar el de otra persona)
+        $correoNuevo = mb_strtolower($data['email']) !== mb_strtolower($user->email) ? $data['email'] : null;
+        $data['email'] = $user->email;
+
         DB::transaction(function()use($user, $data) {
 
             $fullName = trim($data['firstname'].' '.($data['lastname'] ?? ''));
@@ -119,7 +123,6 @@ class HomeController extends Controller
 
             // 2. Usuario: nombre completo, correo y vinculo con el cliente
             $user->name = $fullName;
-            $user->email = $data['email'];
             $user->customer_id = $customer->id;
             $user->save();
 
@@ -159,9 +162,14 @@ class HomeController extends Controller
             }
         });
 
-        return redirect()
-            ->route('home', ['section' => 'profile'])
-            ->with('success', __('Tus datos se encuentran actualizados correctamente.'));
+        $volver = redirect()->route('home', ['section' => 'profile']);
+        if ($correoNuevo !== null) {
+            return EmailChangeController::pedir($user, $correoNuevo)
+                ? $volver->with('success', __('Tus datos se guardaron. Para cambiar tu correo, abre el enlace que enviamos a :correo.', ['correo' => $correoNuevo]))
+                : $volver->with('error', __('Tus datos se guardaron, pero pediste cambiar el correo demasiadas veces. Intenta más tarde.'));
+        }
+
+        return $volver->with('success', __('Tus datos se encuentran actualizados correctamente.'));
     }
 
     /** Cliente ligado al usuario; si no tiene, busca uno con su mismo correo. */

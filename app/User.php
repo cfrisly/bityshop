@@ -18,12 +18,33 @@ class User extends \Konekt\AppShell\Models\User implements MustVerifyEmail
         'email_verified_at' => 'datetime',
     ];
 
+    /** El correo nuevo ya se confirmó desde ese correo (no se guarda en la base) */
+    public bool $correoConfirmado = false;
+
     protected static function booted(): void
     {
         // Los usuarios que crea un administrador desde el panel quedan verificados
         static::creating(function (self $user) {
             if (request()->is('admin/*') && $user->email_verified_at === null) {
                 $user->email_verified_at = now();
+            }
+        });
+
+        // Si el correo cambia sin haberse confirmado (por ejemplo, desde el panel), hay que verificarlo otra vez
+        static::updating(function (self $user) {
+            if ($user->isDirty('email') && !$user->correoConfirmado
+                && mb_strtolower((string) $user->getOriginal('email')) !== mb_strtolower((string) $user->email)) {
+                $user->email_verified_at = null;
+                $user->pending_email = null;
+            }
+        });
+        static::updated(function (self $user) {
+            if ($user->wasChanged('email') && $user->email_verified_at === null) {
+                try {
+                    $user->sendEmailVerificationNotification();
+                } catch (\Throwable $e) {
+                    report($e);
+                }
             }
         });
     }

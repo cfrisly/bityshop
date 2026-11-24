@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Database\Eloquent\ModelNotFoundException;
+use App\Support\PagoPaypal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Vanilo\Payment\Models\Payment;
-use Vanilo\Payment\PaymentGateways;
-use Vanilo\Payment\Processing\PaymentResponseHandler;
 
 class PaypalReturnController extends Controller
 {
@@ -48,19 +46,16 @@ class PaypalReturnController extends Controller
         return new JsonResponse(['message' => 'Received OK']);
     }
 
+    /** El estado del pago lo dice PayPal, no lo que traiga la petición */
     private function processPaymentResponse(Request $request): Payment
     {
-        $response = PaymentGateways::make('paypal')->processPaymentResponse($request);
-        $payment  = Payment::findByPaymentId($response->getPaymentId());
-
-        if (!$payment) {
-            throw new ModelNotFoundException('Could not locate payment with id ' . $response->getPaymentId());
+        try {
+            $payment = PagoPaypal::actualizar($request);
+        } catch (\Throwable $e) {
+            report($e);
+            abort(502, __('No pudimos consultar el pago en PayPal. Intenta de nuevo en unos minutos.'));
         }
-
-        $handler = new PaymentResponseHandler($payment, $response);
-        $handler->writeResponseToHistory();
-        $handler->updatePayment();
-        $handler->fireEvents();
+        abort_unless($payment, 404);
 
         return $payment;
     }

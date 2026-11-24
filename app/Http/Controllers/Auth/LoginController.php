@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 
 class LoginController extends Controller
@@ -28,6 +29,12 @@ class LoginController extends Controller
     public function __construct()
     {
         $this->middleware('guest')->except('logout');
+    }
+
+    /** Un usuario desactivado no puede iniciar sesión */
+    protected function credentials(Request $request)
+    {
+        return $request->only($this->username(), 'password') + ['is_active' => 1];
     }
 
     public function redirectTo()

@@ -95,11 +95,14 @@ class GiftCardShopController extends Controller
                 }
             }],
             'recipient_name' => ['nullable', 'string', 'max:100'],
-            'recipient_email' => ['nullable', 'email', 'max:150'],
+            // Para otra persona hace falta su correo: ahí llega el código, que quien compra no puede ver
+            'recipient_email' => ['nullable', 'email', 'max:150', Rule::requiredIf(fn () => trim((string) $request->input('recipient_name')) !== ''
+                && mb_strtolower(trim((string) $request->input('recipient_name'))) !== mb_strtolower(trim((string) $request->user()?->name)))],
             'message' => ['nullable', 'string', 'max:300'],
             'paymentMethod' => [$conPago ? 'required' : 'nullable', Rule::in(\App\Support\Pagos::formasDePago(true)->pluck('id'))],
         ], [
             'monto.required' => __('Elige el monto de la tarjeta.'),
+            'recipient_email.required' => __('Escribe el correo de quien recibe la tarjeta: ahí le llegará el código.'),
             'paymentMethod.required' => __('Elige una forma de pago.'),
             'paymentMethod.in' => __('Esa forma de pago no está disponible para tarjetas de regalo. Elige otra.'),
         ]);
@@ -131,7 +134,8 @@ class GiftCardShopController extends Controller
         // Las que se cancelaron sin haberse pagado ya no se muestran (quedan en el historial de Mis pedidos)
         return GiftCard::where(fn ($q) => $q->where('purchaser_id', $user->id)
                 ->where(fn ($w) => $w->where('status', '!=', GiftCard::CANCELADA)->orWhereNotNull('activated_at')))
-            ->orWhere(fn ($q) => $q->where('recipient_email', $user->email)->where('status', GiftCard::ACTIVA))
+            // Las que le enviaron: solo si ya demostró que el correo es suyo
+            ->when($user->hasVerifiedEmail(), fn ($q) => $q->orWhere(fn ($w) => $w->where('recipient_email', $user->email)->where('status', GiftCard::ACTIVA)))
             ->latest('id')->get();
     }
 

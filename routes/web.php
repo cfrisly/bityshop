@@ -34,6 +34,8 @@ Route::get('/search/sugerencias', 'ProductController@suggest')->middleware('thro
 
 Route::get('/home', 'HomeController@index')->name('home');
 Route::put('/perfil', 'HomeController@updateProfile')->name('profile.update');
+Route::get('/perfil/correo/{id}/{hash}', 'EmailChangeController@confirmar')->name('email.change.confirm');
+Route::post('/perfil/correo/cancelar', 'EmailChangeController@cancelar')->name('email.change.cancel');
 
 Route::group(['prefix' => 'shop', 'as' => 'product.'], function() {
    Route::get('index', 'ProductController@index')->name('index');
@@ -108,5 +110,6 @@ Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['au
    Route::post('gift-card/{gift_card}/rechazar', [\App\Http\Controllers\Admin\GiftCardController::class, 'reject'])->middleware('acl:approve gift cards')->name('gift-card.reject');
    Route::post('comprobante/{recibo}/aceptar', [\App\Http\Controllers\Admin\ComprobanteController::class, 'aceptar'])->middleware('acl:edit orders')->name('receipt.accept');
    Route::post('comprobante/{recibo}/rechazar', [\App\Http\Controllers\Admin\ComprobanteController::class, 'rechazar'])->middleware('acl:edit orders')->name('receipt.reject');
+   Route::post('gift-card/{gift_card}/reenviar', [\App\Http\Controllers\Admin\GiftCardController::class, 'resend'])->middleware(['acl:edit gift cards', 'throttle:10,1'])->name('gift-card.resend');
    Route::post('gift-card/{gift_card}/anular', [\App\Http\Controllers\Admin\GiftCardController::class, 'cancel'])->middleware('acl:edit gift cards')->name('gift-card.cancel');
 });

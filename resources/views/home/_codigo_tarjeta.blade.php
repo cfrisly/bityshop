@@ -2,7 +2,7 @@
 @foreach ($tarjetasDelArticulo as $t)
     <div class="small mt-1">
         @if ($t->status === \App\Models\GiftCard::ACTIVA)
-            @if (\App\Models\GiftCard::mismoCorreo($t->recipient_email, auth()->user()->email))
+            @if ($t->puedeVerCodigo(auth()->user()))
                 {{ __('Código de la tarjeta:') }} <code class="fs-6 fw-bold user-select-all">{{ $t->code }}</code>
                 @unless ($t->sePuedeUsar()) <span class="badge bg-{{ $t->estadoColor() }}">{{ $t->estadoTexto() }}</span> @endunless
                 <div class="text-muted">{{ __('Escríbelo en el carrito, en "Aplicar tarjeta de regalo". Saldo: :saldo', ['saldo' => 'Q' . number_format($t->balance, 2)]) }}</div>

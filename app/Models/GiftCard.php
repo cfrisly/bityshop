@@ -111,6 +111,16 @@ class GiftCard extends Model
         return $this->status === self::ACTIVA && !$this->estaVencida() && $this->balance > 0.004;
     }
 
+    /**
+     * El código completo solo lo ve quien recibe la tarjeta (con su correo confirmado) y cuando ya
+     * está pagada. Quien la compró para regalarla no lo ve, y el personal tampoco.
+     */
+    public function puedeVerCodigo($user): bool
+    {
+        return $user && $this->status === self::ACTIVA && $user->hasVerifiedEmail()
+            && self::mismoCorreo($this->recipient_email ?: $this->purchaser?->email, $user->email);
+    }
+
     /** Código con solo los últimos 4 caracteres visibles: BITY-****-****-4RTP */
     public function codigoOculto(): string
     {

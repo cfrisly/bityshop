@@ -17,7 +17,10 @@
     </style>
     <div class="mtr-lista">
         @foreach($tarjetas as $t)
-            @php $activa = $t->status === \App\Models\GiftCard::ACTIVA; @endphp
+            @php
+                $activa = $t->status === \App\Models\GiftCard::ACTIVA;
+                $veCodigo = $t->puedeVerCodigo(auth()->user());
+            @endphp
             <div class="mtr {{ $t->sePuedeUsar() || in_array($t->status, [\App\Models\GiftCard::PENDIENTE_PAGO, \App\Models\GiftCard::PENDIENTE_AUTORIZACION], true) ? '' : 'mtr--inactiva' }}">
                 <div class="d-flex justify-content-between align-items-start gap-2">
                     <strong>{{ config('app.name') }}</strong>
@@ -38,13 +41,16 @@
                 <div>
                     <div class="mtr-dato mb-1">{{ __('Código') }}</div>
                     <div class="mtr-codigo">
-                        @if($activa)
+                        @if($veCodigo)
                             <code class="user-select-all">{{ $t->code }}</code>
                             <button type="button" class="mtr-copiar" data-codigo="{{ $t->code }}">{{ __('Copiar') }}</button>
                         @else
                             <code>{{ $t->codigoOculto() }}</code>
                         @endif
                     </div>
+                    @if($activa && !$veCodigo)
+                        <div class="mtr-dato mt-1">🎁 {{ __('La regalaste: el código solo lo ve :nombre.', ['nombre' => $t->recipient_name ?: $t->recipient_email]) }}</div>
+                    @endif
                 </div>
 
                 <div class="mtr-pie">
@@ -104,7 +110,7 @@
             <div class="mt-2">@include('checkout._cuentas_bancarias')</div>
         </div>
     @endif
-    <p class="small text-muted">{{ __('El código completo se muestra cuando la tarjeta está activa. Las tarjetas compradas se activan al confirmar el pago.') }} {{ __('Si pagaste por transferencia, sube el comprobante en Mis pedidos.') }}</p>
+    <p class="small text-muted">{{ __('El código se muestra cuando la tarjeta ya está pagada, y solo a quien la recibe.') }} {{ __('Si pagaste por transferencia, sube el comprobante en Mis pedidos.') }}</p>
 
     <script>
     (function () {
