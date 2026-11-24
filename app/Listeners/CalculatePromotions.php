@@ -2,6 +2,7 @@
 
 namespace App\Listeners;
 
+use App\Support\CarritoSinTarjetas;
 use Vanilo\Adjustments\Models\AdjustmentProxy;
 use Vanilo\Adjustments\Models\AdjustmentTypeProxy;
 use Vanilo\Cart\Contracts\CartEvent;
@@ -15,10 +16,30 @@ use Vanilo\Support\Dto\DetailedAmount;
  * "Exclusiva" del admin (Vanilo lo guardaba y no lo usaba):
  * si se aplica una promoción exclusiva, se quitan las demás.
  * Si hay varias exclusivas, gana la de mayor prioridad; si empatan, la que da más descuento.
+ *
+ * Las tarjetas de regalo no reciben descuentos ni cuentan para cumplir las condiciones.
  */
 class CalculatePromotions extends VaniloCalculatePromotions
 {
     public function handle(CheckoutEvent|CartEvent $event): void
+    {
+        $this->initialize($event);
+
+        $tarjetas = CarritoSinTarjetas::tarjetas($this->cartModel);
+        if ($tarjetas->isEmpty()) {
+            $this->calcular($event);
+
+            return;
+        }
+
+        $tarjetas->each(fn ($item) => $item->adjustments()->deleteByType(AdjustmentTypeProxy::PROMOTION()));
+        CarritoSinTarjetas::calcular($this->cartModel, function () use ($event) {
+            $this->calcular($event);
+            $this->limitarAlTotalDeProductos();
+        });
+    }
+
+    private function calcular(CheckoutEvent|CartEvent $event): void
     {
         parent::handle($event);
 
@@ -27,6 +48,37 @@ class CalculatePromotions extends VaniloCalculatePromotions
         }
 
         $this->dejarSoloLaExclusiva();
+    }
+
+    /** Un descuento de monto fijo no puede pasar del total de productos: lo demás saldría de las tarjetas */
+    private function limitarAlTotalDeProductos(): void
+    {
+        // La promoción exclusiva borra ajustes en la base: se vuelve a leer lo que quedó
+        $this->cartModel->load('adjustmentsRelation');
+        $this->cartModel->getItems()->each->load('adjustmentsRelation');
+
+        $disponible = round((float) $this->cartModel->itemsTotal(), 2);
+        $monto = new DetailedAmount(0);
+
+        foreach ($this->cartModel->adjustments()->byType(AdjustmentTypeProxy::PROMOTION()) as $ajuste) {
+            $descuento = min($disponible, -1 * (float) $ajuste->getAmount());
+            if ($descuento <= 0) {
+                $this->cartModel->adjustments()->remove($ajuste);
+                continue;
+            }
+            if ($descuento < -1 * (float) $ajuste->getAmount()) {
+                $ajuste->setAmount(-1 * $descuento);
+            }
+            $disponible = round($disponible - $descuento, 2);
+            $monto->addDetail($ajuste->getTitle(), $ajuste->getAmount());
+        }
+        foreach ($this->cartModel->getItems() as $item) {
+            foreach ($item->adjustments()->byType(AdjustmentTypeProxy::PROMOTION()) as $ajuste) {
+                $monto->addDetail($ajuste->getTitle(), $ajuste->getAmount());
+            }
+        }
+
+        $this->checkout->setPromotionsAmount($monto);
     }
 
     private function dejarSoloLaExclusiva(): void

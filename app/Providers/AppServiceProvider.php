@@ -71,6 +71,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Promociones "Exclusivas": si aplica una, no se suman las demás
         $this->app->bind(\Vanilo\Foundation\Listeners\CalculatePromotions::class, \App\Listeners\CalculatePromotions::class);
+        // Envío gratis: las tarjetas de regalo no cuentan
+        $this->app->bind(\Vanilo\Foundation\Listeners\CalculateShippingFees::class, \App\Listeners\CalculateShippingFees::class);
 
         // Menú del admin: Configuración → Logos de temporada
         $this->app->booted(function () {
