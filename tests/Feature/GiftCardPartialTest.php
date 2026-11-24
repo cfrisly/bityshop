@@ -71,7 +71,7 @@ class GiftCardPartialTest extends TestCase
     {
         $this->carrito(400);
         $c = $this->tarjeta('CCC1', 250);
-        $this->get(route('cart.show'))->assertSee('¿Cuánto quieres usar?')->assertSee('value="250.00"', false)->assertDontSee('Usar lo máximo');
+        $this->get(route('cart.show'))->assertSee('Estás aprovechando todo tu saldo')->assertSee('¿Prefieres usar solo una parte?')->assertSee('value="250.00"', false)->assertDontSee('Aprovechar todo mi saldo');
         $this->assertEquals(150, (float) $this->pagar()->total());
         $this->assertEquals(0, $c->fresh()->balance);
     }
@@ -83,7 +83,7 @@ class GiftCardPartialTest extends TestCase
         $c = $this->tarjeta('CCC1', 250);
         $this->usar($c, 100)->assertRedirect(route('cart.show'))->assertSessionHas('tarjeta_monto_ok');
 
-        $this->get(route('cart.show'))->assertOk()->assertSee('value="100.00"', false)->assertSee('Q150.00')->assertSee('Usar lo máximo');
+        $this->get(route('cart.show'))->assertOk()->assertSee('value="100.00"', false)->assertSee('Q150.00')->assertSee('Aprovechar todo mi saldo (Q250.00)')->assertSee('¿Cuánto quieres usar?');
         $this->get(route('checkout.show'))->assertOk()->assertSee('data-tarjeta="100"', false);
 
         $order = $this->pagar();
@@ -128,6 +128,9 @@ class GiftCardPartialTest extends TestCase
     {
         $this->carrito(80);
         $c = $this->tarjeta('CCC1', 250);
+        $this->get(route('cart.show'))->assertSee('Tu tarjeta cubre toda tu compra');
+        $this->usar($c, 50);
+        $this->get(route('cart.show'))->assertSee('Pagar toda mi compra con esta tarjeta');
         $this->usar($c, 200);
         $this->assertEquals(0, (float) $this->pagar()->total());
         $this->assertEquals(170, $c->fresh()->balance);
@@ -159,5 +162,17 @@ class GiftCardPartialTest extends TestCase
         $this->post(route('cart.giftcard.remove', $c->code));
         $this->post(route('cart.giftcard.apply'), ['tarjeta' => $c->code]);
         $this->assertEquals(250, TarjetasRegalo::descuentoPara(400));
+    }
+
+    #[Test]
+    public function con_dos_tarjetas_los_mensajes_son_correctos()
+    {
+        $this->carrito(80);
+        $a = $this->tarjeta('CCC1', 250);
+        $this->tarjeta('CCC2', 100);
+        $this->get(route('cart.show'))->assertOk()->assertSee('Tu tarjeta cubre toda tu compra')->assertSee('No hace falta para esta compra');
+
+        $this->usar($a, 50);
+        $this->get(route('cart.show'))->assertOk()->assertSee('Pagar toda mi compra con esta tarjeta')->assertSee('Tu tarjeta cubre lo que faltaba')->assertDontSee('No hace falta');
     }
 }

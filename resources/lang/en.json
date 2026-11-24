@@ -684,12 +684,19 @@
     "Esa tarjeta de regalo no está aplicada en tu carrito.": "That gift card isn't applied to your cart.",
     "Escribe un monto mayor que 0, o quita la tarjeta.": "Enter an amount greater than 0, or remove the card.",
     "El saldo de la tarjeta es :saldo: no puedes usar más.": "The card balance is :saldo: you can't use more.",
-    "Se usará lo máximo posible de tu tarjeta de regalo.": "As much of your gift card as possible will be used.",
     "Se usarán hasta :monto de tu tarjeta de regalo.": "Up to :monto of your gift card will be used.",
     "Escribe un monto válido.": "Enter a valid amount.",
     "¿Cuánto quieres usar?": "How much do you want to use?",
     "Usar": "Use",
     "Quedan guardados en la tarjeta:": "Remaining on the card:",
-    "Usar lo máximo": "Use the maximum",
-    "Con este monto pagarías :total. Presiona \"Usar\" para aplicarlo.": "With this amount you'd pay :total. Press \"Use\" to apply it."
+    "Con este monto pagarías :total. Presiona \"Usar\" para aplicarlo.": "With this amount you'd pay :total. Press \"Use\" to apply it.",
+    "Tu tarjeta cubre toda tu compra": "Your card covers your whole purchase",
+    "Estás aprovechando todo tu saldo": "You're using your full balance",
+    "Pagar toda mi compra con esta tarjeta": "Pay my whole purchase with this card",
+    "Aprovechar todo mi saldo (:saldo)": "Use my full balance (:saldo)",
+    "¿Prefieres usar solo una parte?": "Prefer to use only part of it?",
+    "¡Listo! Aprovecharás tu tarjeta de regalo al máximo.": "Done! You'll make the most of your gift card.",
+    "Tu tarjeta cubre lo que faltaba": "Your card covers the rest",
+    "Pagar lo que falta con esta tarjeta": "Pay the rest with this card",
+    "No hace falta para esta compra: tu saldo queda guardado.": "Not needed for this purchase: your balance stays on the card."
 }

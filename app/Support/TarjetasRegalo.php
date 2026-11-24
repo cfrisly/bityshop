@@ -97,7 +97,7 @@ class TarjetasRegalo
         session([self::SESION_MONTOS => $montos]);
 
         return [true, $monto === null
-            ? __('Se usará lo máximo posible de tu tarjeta de regalo.')
+            ? __('¡Listo! Aprovecharás tu tarjeta de regalo al máximo.')
             : __('Se usarán hasta :monto de tu tarjeta de regalo.', ['monto' => 'Q' . number_format($monto, 2)])];
     }
 

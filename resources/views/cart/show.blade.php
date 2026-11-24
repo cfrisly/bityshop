@@ -47,6 +47,9 @@
     .ct-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 16px; }
     .ct-total { display: flex; justify-content: space-between; font-size: 22px; font-weight: 700; border-top: 1px solid #dfe3e8; margin-top: 8px; padding: 12px 0 16px; }
     .ct-tarjeta { background: #f1faf5; border: 1px solid #cfeadb; border-radius: 12px; padding: 12px; margin: 8px 0; color: #146c43; }
+    .ct-tarjeta-todo { display: block; width: 100%; border: 1px solid #198754; background: #198754; color: #fff; border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 700; text-align: center; }
+    .ct-tarjeta-todo:hover { background: #146c43; }
+    .ct-tarjeta-todo.is-activo { background: #d1f0df; border-color: #a9dfc1; color: #0f5132; }
     .ct-pay { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 52px; border-radius: 999px; background: #ffd43b; color: #292942 !important; font-size: 18px; font-weight: 700; border: 0; }
     .ct-pay:hover { background: #fcc419; text-decoration: none !important; }
     .ct-more { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 46px; border-radius: 999px; background: #fff; border: 1px solid #ced4da; color: #292942 !important; font-weight: 600; margin-top: 10px; }
@@ -352,7 +355,12 @@
                     $descuentoTarjeta = round($repartoTarjetas->sum('usa'), 2);
                 @endphp
                 @foreach($repartoTarjetas as $rt)
-                    @php $gc = $rt['card']; @endphp
+                    @php
+                        $gc = $rt['card'];
+                        // ¿Ya se usa todo lo posible? (todo el saldo, o lo que cueste la compra si es menos)
+                        $usaTodo = \App\Support\TarjetasRegalo::montoElegido($gc) === null || $rt['usa'] >= round((float) $gc->balance, 2);
+                        $cubreTodo = $rt['maximo'] < round((float) $gc->balance, 2);
+                    @endphp
                     <div class="ct-tarjeta" data-saldo="{{ $gc->balance }}">
                         <div class="d-flex justify-content-between align-items-center gap-2">
                             <span>🎁 {{ __('Tarjeta de regalo') }}
@@ -363,23 +371,30 @@
                             </span>
                             <span class="small text-nowrap">{{ __('saldo') }} Q{{ number_format($gc->balance, 2) }}</span>
                         </div>
+                        @if($rt['maximo'] <= 0)
+                            <div class="small text-muted mt-2">{{ __('No hace falta para esta compra: tu saldo queda guardado.') }}</div>
+                        @else
                         <form action="{{ route('cart.giftcard.amount', $gc->code) }}" method="POST" class="mt-2">
                             @csrf
-                            <label class="small fw-bold" for="tr-usar-{{ $gc->id }}">{{ __('¿Cuánto quieres usar?') }}</label>
+                            {{-- formnovalidate: no importa lo que haya escrito en el monto --}}
+                            @if($usaTodo)
+                                <div class="ct-tarjeta-todo is-activo mb-2">✓ {{ !$cubreTodo ? __('Estás aprovechando todo tu saldo') : ($loop->first ? __('Tu tarjeta cubre toda tu compra') : __('Tu tarjeta cubre lo que faltaba')) }}</div>
+                            @else
+                                <button name="maximo" value="1" formnovalidate class="ct-tarjeta-todo mb-2">✨ {{ !$cubreTodo ? __('Aprovechar todo mi saldo (:saldo)', ['saldo' => 'Q' . number_format($gc->balance, 2)]) : ($loop->first ? __('Pagar toda mi compra con esta tarjeta') : __('Pagar lo que falta con esta tarjeta')) }}</button>
+                            @endif
+                            <label class="small fw-bold" for="tr-usar-{{ $gc->id }}">{{ $usaTodo ? __('¿Prefieres usar solo una parte?') : __('¿Cuánto quieres usar?') }}</label>
                             <div class="d-flex gap-2">
                                 <div class="input-group input-group-sm">
                                     <span class="input-group-text">Q</span>
                                     <input type="number" class="form-control js-usar-tarjeta" id="tr-usar-{{ $gc->id }}" name="monto" step="0.01" min="0.01" max="{{ number_format($gc->balance, 2, '.', '') }}" value="{{ number_format($rt['usa'], 2, '.', '') }}">
                                 </div>
-                                <button class="btn btn-sm btn-outline-success">{{ __('Usar') }}</button>
+                                <button class="btn btn-sm btn-outline-success js-usar-boton">{{ __('Usar') }}</button>
                             </div>
                             <div class="small text-muted mt-1">
                                 {{ __('Quedan guardados en la tarjeta:') }} <strong class="js-queda-tarjeta">Q{{ number_format($rt['queda'], 2) }}</strong>
-                                @if($rt['usa'] < $rt['maximo'])
-                                    · <button name="maximo" value="1" formnovalidate class="btn btn-link btn-sm p-0 align-baseline">{{ __('Usar lo máximo') }}</button>
-                                @endif
                             </div>
                         </form>
+                        @endif
                     </div>
                 @endforeach
                 @if(session('tarjeta_monto_error') || $errors->has('monto'))
@@ -402,6 +417,7 @@
                         function pintar() {
                             var resta = parseFloat(previa.dataset.total);
                             document.querySelectorAll('.ct-tarjeta').forEach(function (c) {
+                                if (!c.querySelector('.js-usar-tarjeta')) { return; }
                                 var saldo = parseFloat(c.dataset.saldo), v = parseFloat(c.querySelector('.js-usar-tarjeta').value);
                                 var usa = Math.max(0, Math.min(isNaN(v) ? saldo : v, saldo, resta));
                                 resta -= usa;
@@ -410,12 +426,15 @@
                             previa.textContent = texto.replace(':total', fmt(Math.max(0, resta)));
                             previa.style.display = '';
                         }
-                        document.querySelectorAll('.js-usar-tarjeta').forEach(function (i) { i.addEventListener('input', pintar); });
+                        document.querySelectorAll('.js-usar-tarjeta').forEach(function (i) { i.addEventListener('input', pintar);
+                            // Enter usa el monto escrito, no el botón de usar todo
+                            i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); i.form.querySelector('.js-usar-boton').click(); } });
+                        });
                         // Si escribió un monto y va a pagar sin presionar "Usar", primero se aplica
                         document.addEventListener('click', function (e) {
                             if (!e.target.closest('a.ct-pay')) { return; }
                             var cambiado = Array.prototype.find.call(document.querySelectorAll('.js-usar-tarjeta'), function (i) { return i.value !== i.defaultValue; });
-                            if (cambiado) { e.preventDefault(); cambiado.form.querySelector('.btn-outline-success').click(); }
+                            if (cambiado) { e.preventDefault(); cambiado.form.querySelector('.js-usar-boton').click(); }
                         });
                     })();
                     </script>
