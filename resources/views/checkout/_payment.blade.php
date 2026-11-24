@@ -19,6 +19,10 @@
         @empty
         @endforelse
 
+        @if(\App\Support\CarritoSinTarjetas::tarjetas(\Vanilo\Cart\Facades\Cart::model())->isNotEmpty() && $paymentMethods->count() < \App\Support\Pagos::formasDePago()->count())
+            <div class="form-text">🎁 {{ __('Las tarjetas de regalo llegan por correo, por eso no se pueden pagar contra entrega.') }}</div>
+        @endif
+
         {{-- Al elegir transferencia o depósito se muestran las cuentas en quetzales y dólares --}}
         @php $pagosTransferencia = $paymentMethods->filter(fn ($pm) => \App\Support\Pagos::pideComprobante($pm))->pluck('id')->map(fn ($id) => (string) $id)->values(); @endphp
         @if($pagosTransferencia->isNotEmpty() && \App\Models\BankAccount::where('is_active', true)->exists())

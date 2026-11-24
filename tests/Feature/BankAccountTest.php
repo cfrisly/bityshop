@@ -107,8 +107,11 @@ class BankAccountTest extends TestCase
         BankAccount::query()->update(['is_active' => true]);
         $cliente = $this->usuario('cliente@example.com');
         $pago = PaymentMethod::create(['name' => 'Pago contra entrega', 'gateway' => 'null', 'is_enabled' => true]);
-        $this->actingAs($cliente)->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 250, 'paymentMethod' => $pago->id])
-            ->assertOk()->assertDontSee('000-000000-0');
+        $order = \Vanilo\Order\Models\OrderProxy::create(['number' => 'CE-1', 'status' => 'pending', 'user_id' => $cliente->id, 'ordered_at' => now()]);
+        $order->items()->create(['product_type' => 'product', 'product_id' => 1, 'name' => 'Reloj', 'quantity' => 1, 'price' => 200]);
+        $html = view('checkout._instrucciones_pago', ['order' => $order, 'paymentMethod' => $pago])->render();
+        $this->assertStringContainsString('Pago contra entrega', $html);
+        $this->assertStringNotContainsString('000-000000-0', $html);
     }
 
     #[Test]

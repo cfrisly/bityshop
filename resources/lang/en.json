@@ -698,5 +698,8 @@
     "¡Listo! Aprovecharás tu tarjeta de regalo al máximo.": "Done! You'll make the most of your gift card.",
     "Tu tarjeta cubre lo que faltaba": "Your card covers the rest",
     "Pagar lo que falta con esta tarjeta": "Pay the rest with this card",
-    "No hace falta para esta compra: tu saldo queda guardado.": "Not needed for this purchase: your balance stays on the card."
+    "No hace falta para esta compra: tu saldo queda guardado.": "Not needed for this purchase: your balance stays on the card.",
+    "Esa forma de pago no está disponible para tarjetas de regalo. Elige otra.": "That payment method isn't available for gift cards. Choose another one.",
+    "Tu carrito tiene una tarjeta de regalo: no se puede pagar contra entrega. Elige otra forma de pago.": "Your cart has a gift card: cash on delivery isn't available. Choose another payment method.",
+    "Las tarjetas de regalo llegan por correo, por eso no se pueden pagar contra entrega.": "Gift cards are emailed, so they can't be paid on delivery."
 }

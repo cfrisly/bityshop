@@ -6,6 +6,7 @@ use App\Notifications\PedidoRecibido;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Vanilo\Payment\Models\PaymentHistoryProxy;
+use Vanilo\Payment\Models\PaymentMethod;
 use Vanilo\Payment\Models\PaymentProxy;
 use Vanilo\Payment\Models\PaymentStatus;
 
@@ -96,8 +97,32 @@ class Pagos
         if (!$metodo || $metodo->gateway !== 'null') {
             return false;
         }
+
+        return self::nombreContiene($metodo, (array) config('tienda.comprobante.metodos', []));
+    }
+
+    /** ¿Se paga al recibir el pedido? */
+    public static function esContraEntrega($metodo): bool
+    {
+        return $metodo && $metodo->gateway === 'null' && self::nombreContiene($metodo, (array) config('tienda.contra_entrega.metodos', []));
+    }
+
+    /** Formas de pago activas. Las tarjetas de regalo llegan por correo: no se pagan contra entrega */
+    public static function formasDePago(bool $conTarjetasDeRegalo = false)
+    {
+        return PaymentMethod::actives()->get()->reject(fn ($m) => $conTarjetasDeRegalo && self::esContraEntrega($m))->values();
+    }
+
+    /** Formas de pago para lo que hay en el carrito */
+    public static function formasDePagoDelCarrito()
+    {
+        return self::formasDePago(CarritoSinTarjetas::tarjetas(\Vanilo\Cart\Facades\Cart::model())->isNotEmpty());
+    }
+
+    private static function nombreContiene($metodo, array $palabras): bool
+    {
         $nombre = mb_strtolower(\Illuminate\Support\Str::ascii($metodo->name));
-        foreach ((array) config('tienda.comprobante.metodos', []) as $palabra) {
+        foreach ($palabras as $palabra) {
             if ($palabra !== '' && str_contains($nombre, mb_strtolower(\Illuminate\Support\Str::ascii($palabra)))) {
                 return true;
             }

@@ -184,7 +184,10 @@ class PaymentReceiptTest extends TestCase
         Storage::fake('local');
         Notification::fake();
         $cliente = $this->usuario('cliente@example.com');
-        $order = $this->pedidoPorTransferencia($cliente, 'Pago contra entrega');
+        $pago = PaymentMethod::create(['name' => 'Pago contra entrega', 'gateway' => 'null', 'is_enabled' => true]);
+        $order = \Vanilo\Order\Models\OrderProxy::create(['number' => 'CE-1', 'status' => 'pending', 'user_id' => $cliente->id, 'ordered_at' => now()]);
+        $order->items()->create(['product_type' => 'product', 'product_id' => 1, 'name' => 'Reloj', 'quantity' => 1, 'price' => 200]);
+        \Vanilo\Payment\Factories\PaymentFactory::createFromPayable($order, $pago);
 
         $this->actingAs($cliente)->get(route('home', ['section' => 'orders']))
             ->assertOk()->assertDontSee('Ya transferí — subir comprobante');

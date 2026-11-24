@@ -101,10 +101,11 @@ class GiftCardShopController extends Controller
             'recipient_name' => ['nullable', 'string', 'max:100'],
             'recipient_email' => ['nullable', 'email', 'max:150'],
             'message' => ['nullable', 'string', 'max:300'],
-            'paymentMethod' => [$conPago ? 'required' : 'nullable', Rule::exists('payment_methods', 'id')->where('is_enabled', true)],
+            'paymentMethod' => [$conPago ? 'required' : 'nullable', Rule::in(\App\Support\Pagos::formasDePago(true)->pluck('id'))],
         ], [
             'monto.required' => __('Elige el monto de la tarjeta.'),
             'paymentMethod.required' => __('Elige una forma de pago.'),
+            'paymentMethod.in' => __('Esa forma de pago no está disponible para tarjetas de regalo. Elige otra.'),
         ]);
         $data['monto'] = round((float) $data['monto'], 2);
 
@@ -143,7 +144,7 @@ class GiftCardShopController extends Controller
             'minimo' => Ajustes::tarjetaMinimo(),
             'maximo' => Ajustes::tarjetaMaximo(),
             'vigencia' => Ajustes::tarjetaVigenciaMeses(),
-            'paymentMethods' => PaymentMethod::actives()->get(),
+            'paymentMethods' => \App\Support\Pagos::formasDePago(true),
         ];
     }
 }

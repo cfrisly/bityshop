@@ -288,6 +288,7 @@ class StockTest extends TestCase
     public function las_tarjetas_de_regalo_no_dependen_de_existencias()
     {
         $this->actingAs($this->usuario('ana@example.com'));
+        $this->pago->update(['name' => 'Transferencia']);
         $this->post(route('gift-cards.cart'), ['monto' => 100]);
         $this->get(route('cart.show'))->assertOk()->assertSee(route('checkout.show'));
         $this->pagar()->assertOk();

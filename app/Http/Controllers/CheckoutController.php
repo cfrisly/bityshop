@@ -62,7 +62,7 @@ class CheckoutController extends Controller
         return view('checkout.show', [
             'checkout' => $checkout,
             'countries' => CountryProxy::all(),
-            'paymentMethods' => PaymentMethod::actives()->get(),
+            'paymentMethods' => \App\Support\Pagos::formasDePagoDelCarrito(),
             'shippingOptions' => $checkout ? Envio::todosConCobertura(Carrito::totalParaEnvio()) : collect(),
         ]);
     }

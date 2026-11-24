@@ -30,6 +30,12 @@ return [
         'pocas' => (int) env('EXISTENCIAS_POCAS', 2),
     ],
 
+    'contra_entrega' => [
+        // Formas de pago que se pagan al recibir (se buscan en el nombre, sin importar tildes ni mayúsculas).
+        // No se ofrecen para comprar tarjetas de regalo: llegan por correo, no hay entrega.
+        'metodos' => array_filter(array_map('trim', explode(',', env('CONTRA_ENTREGA_METODOS', 'contra entrega,contraentrega,contra reembolso')))),
+    ],
+
     'comprobante' => [
         // Formas de pago (sin pasarela) que piden subir comprobante en Mi cuenta.
         // Se buscan estas palabras en el nombre de la forma de pago (sin importar tildes ni mayúsculas).

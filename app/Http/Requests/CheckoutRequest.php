@@ -38,7 +38,13 @@ class CheckoutRequest extends FormRequest
                 Rule::requiredIf(fn () => ShippingMethodProxy::actives()->exists() && \App\Support\TarjetasRegalo::carritoRequiereEnvio()),
                 'nullable', 'integer',
             ],
-            'paymentMethod' => 'required|exists:payment_methods,id'
+            'paymentMethod' => ['required', 'exists:payment_methods,id', function ($attr, $valor, $fail) {
+                // Con tarjetas de regalo en el carrito no se paga contra entrega
+                $metodo = \Vanilo\Payment\Models\PaymentMethod::find($valor);
+                if (\App\Support\Pagos::esContraEntrega($metodo) && !\App\Support\Pagos::formasDePagoDelCarrito()->contains('id', $metodo->id)) {
+                    $fail(__('Tu carrito tiene una tarjeta de regalo: no se puede pagar contra entrega. Elige otra forma de pago.'));
+                }
+            }]
         ];
     }
 
