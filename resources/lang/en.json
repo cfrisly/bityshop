@@ -752,5 +752,8 @@
     "{1} Demasiados intentos con códigos que no sirven. Espera un minuto e inténtalo otra vez.|[2,*] Demasiados intentos con códigos que no sirven. Espera :count minutos e inténtalo otra vez.": "{1} Too many attempts with invalid codes. Wait a minute and try again.|[2,*] Too many attempts with invalid codes. Wait :count minutes and try again.",
     "Tu tarjeta cubre todos tus productos": "Your card covers all your products",
     "Pagar todos mis productos con esta tarjeta": "Pay for all my products with this card",
-    "No se puede usar en esta compra: tu saldo queda guardado.": "It can't be used for this purchase: your balance stays on the card."
+    "No se puede usar en esta compra: tu saldo queda guardado.": "It can't be used for this purchase: your balance stays on the card.",
+    "Pago en revisión": "Payment under review",
+    "Recibimos tu comprobante. Te avisaremos cuando confirmemos el pago.": "We got your receipt. We'll let you know when we confirm the payment.",
+    "Sube otro comprobante": "Upload another receipt"
 }

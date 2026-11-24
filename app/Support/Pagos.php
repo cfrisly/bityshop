@@ -161,7 +161,8 @@ class Pagos
     public static function estadoPedido($order): string
     {
         return match ($order->status->value()) {
-            'pending' => __('Pendiente'),
+            'pending' => \App\Models\PaymentReceipt::estadoDePago(\App\Models\PaymentReceipt::ultimoDe($order->id))
+                ?? (self::puedeSubirComprobante($order) ? __('Pendiente de pago') : __('Pendiente')),
             'processing' => __('En proceso'),
             'completed' => __('Completado'),
             'cancelled' => __('Cancelado'),
@@ -176,6 +177,7 @@ class Pagos
             'completed' => 'success',
             'processing' => 'info',
             'cancelled', 'withdrawn' => 'secondary',
+            'pending' => \App\Models\PaymentReceipt::colorDePago(\App\Models\PaymentReceipt::ultimoDe($order->id)) ?? 'warning',
             default => 'warning',
         };
     }

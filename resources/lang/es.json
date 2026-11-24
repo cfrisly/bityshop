@@ -1697,5 +1697,8 @@
     "{1} Demasiados intentos con códigos que no sirven. Espera un minuto e inténtalo otra vez.|[2,*] Demasiados intentos con códigos que no sirven. Espera :count minutos e inténtalo otra vez.": "{1} Demasiados intentos con códigos que no sirven. Espera un minuto e inténtalo otra vez.|[2,*] Demasiados intentos con códigos que no sirven. Espera :count minutos e inténtalo otra vez.",
     "Tu tarjeta cubre todos tus productos": "Tu tarjeta cubre todos tus productos",
     "Pagar todos mis productos con esta tarjeta": "Pagar todos mis productos con esta tarjeta",
-    "No se puede usar en esta compra: tu saldo queda guardado.": "No se puede usar en esta compra: tu saldo queda guardado."
+    "No se puede usar en esta compra: tu saldo queda guardado.": "No se puede usar en esta compra: tu saldo queda guardado.",
+    "Pago en revisión": "Pago en revisión",
+    "Recibimos tu comprobante. Te avisaremos cuando confirmemos el pago.": "Recibimos tu comprobante. Te avisaremos cuando confirmemos el pago.",
+    "Sube otro comprobante": "Sube otro comprobante"
 }

@@ -26,7 +26,7 @@ class GiftCardController extends Controller
         $buscar = trim((string) $request->input('buscar'));
 
         $tarjetas = GiftCard::query()
-            ->with(['issuer', 'approver', 'purchaser'])
+            ->with(['issuer', 'approver', 'purchaser', 'comprobante'])
             ->when($estado, fn ($q) => $q->where('status', $estado))
             ->when($buscar !== '', fn ($q) => $q->where(fn ($w) => $w
                 // Código completo o los últimos 4: buscar por partes permitiría adivinarlo

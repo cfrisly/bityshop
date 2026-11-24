@@ -40,6 +40,30 @@ class PaymentReceipt extends Model
         return str_starts_with((string) $this->mime, 'image/');
     }
 
+    /** Estado de un pedido o tarjeta sin pagar según su último comprobante (null = todavía no hay) */
+    public static function estadoDePago(?self $ultimo): ?string
+    {
+        return match ($ultimo?->status) {
+            self::EN_REVISION => __('Pago en revisión'),
+            self::RECHAZADO => __('Comprobante rechazado'),
+            default => null,
+        };
+    }
+
+    public static function colorDePago(?self $ultimo): ?string
+    {
+        return match ($ultimo?->status) {
+            self::EN_REVISION => 'info',
+            self::RECHAZADO => 'danger',
+            default => null,
+        };
+    }
+
+    public static function ultimoDe($orderId): ?self
+    {
+        return static::where('order_id', $orderId)->latest('id')->first();
+    }
+
     public function estadoTexto(): string
     {
         return match ($this->status) {

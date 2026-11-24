@@ -69,12 +69,12 @@
                 </div>
 
                 @if($t->status === \App\Models\GiftCard::PENDIENTE_PAGO && $t->order_id && auth()->id() === (int) $t->purchaser_id)
-                    @php $reciboTarjeta = \App\Models\PaymentReceipt::where('order_id', $t->order_id)->latest('id')->first(); @endphp
+                    @php $reciboTarjeta = $t->comprobante; @endphp
                     <div class="small">
                         @if($reciboTarjeta && $reciboTarjeta->status === \App\Models\PaymentReceipt::EN_REVISION)
-                            {{ __('Comprobante en revisión') }}
+                            {{ __('Recibimos tu comprobante. Te avisaremos cuando confirmemos el pago.') }}
                         @else
-                            <a href="{{ route('home', ['section' => 'orders']) }}#pedido-{{ $t->order_id }}">{{ __('Siguiente paso: sube tu comprobante') }} →</a>
+                            <a href="{{ route('home', ['section' => 'orders']) }}#pedido-{{ $t->order_id }}">{{ $reciboTarjeta ? __('Sube otro comprobante') : __('Siguiente paso: sube tu comprobante') }} →</a>
                         @endif
                     </div>
                     @php $pedidoTarjeta = \Vanilo\Order\Models\OrderProxy::find($t->order_id); @endphp

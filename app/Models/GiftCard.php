@@ -45,6 +45,12 @@ class GiftCard extends Model
         return $this->hasMany(GiftCardTransaction::class)->latest('id');
     }
 
+    /** Último comprobante que se subió para pagarla */
+    public function comprobante(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(PaymentReceipt::class, 'order_id', 'order_id')->latestOfMany();
+    }
+
     public function purchaser(): BelongsTo
     {
         return $this->belongsTo(\App\User::class, 'purchaser_id');
@@ -137,7 +143,7 @@ class GiftCard extends Model
         }
 
         return match ($this->status) {
-            self::PENDIENTE_PAGO => __('Pendiente de pago'),
+            self::PENDIENTE_PAGO => PaymentReceipt::estadoDePago($this->order_id ? $this->comprobante : null) ?? __('Pendiente de pago'),
             self::PENDIENTE_AUTORIZACION => __('Pendiente de autorización'),
             self::ACTIVA => __('Activa'),
             self::RECHAZADA => __('Rechazada'),
@@ -153,7 +159,8 @@ class GiftCard extends Model
         }
 
         return match ($this->status) {
-            self::PENDIENTE_PAGO, self::PENDIENTE_AUTORIZACION => 'warning',
+            self::PENDIENTE_PAGO => PaymentReceipt::colorDePago($this->order_id ? $this->comprobante : null) ?? 'warning',
+            self::PENDIENTE_AUTORIZACION => 'warning',
             self::RECHAZADA, self::CANCELADA => 'danger',
             default => 'secondary',
         };

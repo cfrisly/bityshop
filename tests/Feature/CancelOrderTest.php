@@ -156,4 +156,38 @@ class CancelOrderTest extends TestCase
         \Vanilo\Order\Models\OrderProxy::find($c->order_id)->items()->create(['product_type' => 'product', 'product_id' => 999, 'name' => 'Reloj', 'quantity' => 1, 'price' => 10]);
         $this->seccion()->assertDontSee('Cancelar compra')->assertSee('incluye otros artículos');
     }
+
+    #[Test]
+    public function al_subir_el_comprobante_cambia_el_estado()
+    {
+        $c = $this->comprar();
+        $super = $this->usuario('super@example.com', Superusuario::ROL);
+        $ve = function (string $estado, array $no) use ($c, $super) {
+            $this->actingAs($this->cliente);
+            foreach ([$this->seccion(), $this->seccion('orders'), $this->get(route('gift-cards.index'))] as $r) {
+                $r->assertSee($estado);
+                foreach ($no as $n) {
+                    $r->assertDontSee($n);
+                }
+            }
+            $this->actingAs($super);
+            foreach ([route('tienda.admin.gift-card.show', $c), route('tienda.admin.gift-card.index', ['buscar' => substr($c->code, -4)])] as $url) {
+                $this->assertStringContainsString('>' . $estado . '</span>', $this->get($url)->assertOk()->getContent());
+            }
+            $this->actingAs($this->cliente);
+        };
+
+        $ve('Pendiente de pago', ['Pago en revisión']);
+        $this->subir($c);
+        $ve('Pago en revisión', ['Pendiente de pago']);
+        PaymentReceipt::firstOrFail()->update(['status' => PaymentReceipt::RECHAZADO, 'review_note' => 'No se lee']);
+        $ve('Comprobante rechazado', ['Pendiente de pago', 'Pago en revisión']);
+        $this->subir($c); // sube otro
+        $ve('Pago en revisión', ['Comprobante rechazado']);
+
+        $this->actingAs($super)->post(route('tienda.admin.receipt.accept', PaymentReceipt::latest('id')->first()));
+        $this->actingAs($this->cliente);
+        $this->seccion()->assertSee('Activa')->assertDontSee('Pago en revisión');
+        $this->seccion('orders')->assertSee('Completado')->assertDontSee('Pago en revisión');
+    }
 }

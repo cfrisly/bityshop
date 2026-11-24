@@ -142,7 +142,7 @@ class GiftCardShopController extends Controller
                 ->where(fn ($w) => $w->where('status', '!=', GiftCard::CANCELADA)->orWhereNotNull('activated_at')))
             // Las que le enviaron: solo si ya demostró que el correo es suyo
             ->when($user->hasVerifiedEmail(), fn ($q) => $q->orWhere(fn ($w) => $w->where('recipient_email', $user->email)->where('status', GiftCard::ACTIVA)))
-            ->latest('id')->get();
+            ->with('comprobante')->latest('id')->get();
     }
 
     public function datosCompra(): array
