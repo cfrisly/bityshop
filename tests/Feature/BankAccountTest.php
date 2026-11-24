@@ -131,4 +131,38 @@ class BankAccountTest extends TestCase
         $this->assertTrue($super->fresh()->can('permiso de prueba futuro'));
         $this->assertTrue($super->fresh()->can('approve gift cards'));
     }
+
+    #[Test]
+    public function sin_cuentas_visibles_se_muestra_xxxx_en_todos_los_lugares()
+    {
+        Notification::fake();
+        $cliente = $this->usuario('cliente@example.com');
+        $pago = PaymentMethod::create(['name' => 'Transferencia Bancaria', 'gateway' => 'null', 'is_enabled' => true]);
+        $this->actingAs($cliente);
+        $datos = ['monto' => 250, 'paymentMethod' => $pago->id];
+        $ve = fn ($r) => $r->assertOk()->assertSee('XXXX-XXXXXX-X')->assertSee('Todavía no transfieras')
+            ->assertSee('Cuentas en quetzales (Q)')->assertSee('Cuentas en dólares (US$)')->assertDontSee('000-000000-0');
+
+        $ve($this->get(route('gift-cards.index')));                                    // al elegir transferencia
+        $ve($this->post(route('gift-cards.review'), $datos));                           // confirmar
+        $ve($this->post(route('gift-cards.buy'), $datos + ['confirmado' => 1]));        // gracias
+        $ve($this->get(route('home', ['section' => 'orders'])));                        // Mis pedidos
+        $this->get(route('home', ['section' => 'gift-cards']))->assertSee('Cuentas para pagar tu tarjeta de regalo')->assertSee('XXXX-XXXXXX-X');
+
+        $order = \Vanilo\Order\Models\OrderProxy::firstOrFail();
+        $correo = (string) (new \App\Notifications\PedidoRecibido($order, $pago))->toMail($cliente)->render();
+        $this->assertStringContainsString('XXXX-XXXXXX-X', $correo);
+        $this->assertStringContainsString('Todavía no transfieras', $correo);
+
+        $gerente = $this->usuario('gerente@example.com', ['gerente']);
+        $this->actingAs($gerente)->get(route('tienda.admin.bank-account.index'))->assertOk()->assertSee('No hay ninguna cuenta visible');
+
+        // En cuanto hay una cuenta visible, desaparece el XXXX
+        BankAccount::create($this->datos(['number' => '111-111111-1']));
+        $this->actingAs($cliente);
+        foreach ([route('gift-cards.index'), route('home', ['section' => 'orders']), route('home', ['section' => 'gift-cards'])] as $url) {
+            $this->get($url)->assertOk()->assertSee('111-111111-1')->assertDontSee('XXXX-XXXXXX-X')->assertDontSee('Todavía no transfieras');
+        }
+        $this->actingAs($gerente)->get(route('tienda.admin.bank-account.index'))->assertDontSee('No hay ninguna cuenta visible');
+    }
 }

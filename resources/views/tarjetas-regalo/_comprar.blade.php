@@ -74,7 +74,7 @@
                 </div>
             @endforeach
             @error('paymentMethod') <div class="text-danger small">{{ $message }}</div> @enderror
-            @if($pagosTransferencia->isNotEmpty() && \App\Models\BankAccount::where('is_active', true)->exists())
+            @if($pagosTransferencia->isNotEmpty())
                 <div id="tr-cuentas" class="p-3 mt-3" style="display:none; background:#e3f4f5; border:1px solid #b9e2e5; border-radius:12px;">
                     <div class="fw-bold mb-1" style="color:#0b5f69;">{{ __('Cuentas para tu transferencia') }}</div>
                     <div class="small mb-1">{{ __('Transfiere el monto de la tarjeta a cualquiera de estas cuentas y usa tu número de pedido como referencia.') }}</div>

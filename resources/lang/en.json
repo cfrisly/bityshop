@@ -701,5 +701,13 @@
     "No hace falta para esta compra: tu saldo queda guardado.": "Not needed for this purchase: your balance stays on the card.",
     "Esa forma de pago no está disponible para tarjetas de regalo. Elige otra.": "That payment method isn't available for gift cards. Choose another one.",
     "Tu carrito tiene una tarjeta de regalo: no se puede pagar contra entrega. Elige otra forma de pago.": "Your cart has a gift card: cash on delivery isn't available. Choose another payment method.",
-    "Las tarjetas de regalo llegan por correo, por eso no se pueden pagar contra entrega.": "Gift cards are emailed, so they can't be paid on delivery."
+    "Las tarjetas de regalo llegan por correo, por eso no se pueden pagar contra entrega.": "Gift cards are emailed, so they can't be paid on delivery.",
+    "Banco por confirmar": "Bank to be confirmed",
+    "Todavía no transfieras.": "Don't transfer yet.",
+    "Estamos registrando nuestras cuentas: los números aparecerán aquí en cuanto estén listos.": "We're setting up our accounts: the numbers will appear here as soon as they're ready.",
+    "Escríbenos por WhatsApp": "Message us on WhatsApp",
+    "Todavía no transfieras: el número aparecerá en Mi cuenta → Mis pedidos.": "Don't transfer yet: the number will appear in My account → My orders.",
+    "No hay ninguna cuenta visible.": "There are no visible accounts.",
+    "Los clientes que pagan por transferencia ven :numero y el aviso de que todavía no transfieran. Edita una cuenta y activa \"Visible para los clientes\".": "Customers paying by transfer see :numero and a notice not to transfer yet. Edit an account and turn on \"Visible to customers\".",
+    "Cuentas para pagar tu tarjeta de regalo": "Accounts to pay for your gift card"
 }

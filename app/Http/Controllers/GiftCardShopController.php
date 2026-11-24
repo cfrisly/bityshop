@@ -37,7 +37,6 @@ class GiftCardShopController extends Controller
             'datos' => $data,
             'tarjeta' => TarjetasRegalo::datosTarjeta($request->user(), $data['monto'], $data),
             'paymentMethod' => PaymentMethod::find($data['paymentMethod']),
-            'cuentasPorMoneda' => \App\Models\BankAccount::activasPorMoneda(),
         ]);
     }
 

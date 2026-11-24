@@ -1646,5 +1646,13 @@
     "No hace falta para esta compra: tu saldo queda guardado.": "No hace falta para esta compra: tu saldo queda guardado.",
     "Esa forma de pago no está disponible para tarjetas de regalo. Elige otra.": "Esa forma de pago no está disponible para tarjetas de regalo. Elige otra.",
     "Tu carrito tiene una tarjeta de regalo: no se puede pagar contra entrega. Elige otra forma de pago.": "Tu carrito tiene una tarjeta de regalo: no se puede pagar contra entrega. Elige otra forma de pago.",
-    "Las tarjetas de regalo llegan por correo, por eso no se pueden pagar contra entrega.": "Las tarjetas de regalo llegan por correo, por eso no se pueden pagar contra entrega."
+    "Las tarjetas de regalo llegan por correo, por eso no se pueden pagar contra entrega.": "Las tarjetas de regalo llegan por correo, por eso no se pueden pagar contra entrega.",
+    "Banco por confirmar": "Banco por confirmar",
+    "Todavía no transfieras.": "Todavía no transfieras.",
+    "Estamos registrando nuestras cuentas: los números aparecerán aquí en cuanto estén listos.": "Estamos registrando nuestras cuentas: los números aparecerán aquí en cuanto estén listos.",
+    "Escríbenos por WhatsApp": "Escríbenos por WhatsApp",
+    "Todavía no transfieras: el número aparecerá en Mi cuenta → Mis pedidos.": "Todavía no transfieras: el número aparecerá en Mi cuenta → Mis pedidos.",
+    "No hay ninguna cuenta visible.": "No hay ninguna cuenta visible.",
+    "Los clientes que pagan por transferencia ven :numero y el aviso de que todavía no transfieran. Edita una cuenta y activa \"Visible para los clientes\".": "Los clientes que pagan por transferencia ven :numero y el aviso de que todavía no transfieran. Edita una cuenta y activa \"Visible para los clientes\".",
+    "Cuentas para pagar tu tarjeta de regalo": "Cuentas para pagar tu tarjeta de regalo"
 }

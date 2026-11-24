@@ -41,9 +41,13 @@ class PedidoRecibido extends Notification
         } elseif ($this->metodo) {
             $mail->line(__('Forma de pago: :metodo', ['metodo' => $this->metodo->name]));
             if (\App\Support\Pagos::pideComprobante($this->metodo)) {
-                foreach (\App\Models\BankAccount::activasPorMoneda() as $moneda => $cuentas) {
+                foreach (\App\Models\BankAccount::paraMostrar() as $moneda => $cuentas) {
                     $mail->line('**' . ($moneda === 'USD' ? __('Cuentas en dólares (US$)') : __('Cuentas en quetzales (Q)')) . '**');
                     foreach ($cuentas as $c) {
+                        if (!$c->exists) {
+                            $mail->line('• **' . $c->number . '** · ' . __('Todavía no transfieras: el número aparecerá en Mi cuenta → Mis pedidos.'));
+                            continue;
+                        }
                         $mail->line('• ' . $c->bank_name . ' · ' . __('Cuenta :tipo', ['tipo' => mb_strtolower($c->tipoTexto())]) . ' · **' . $c->number . '** · ' . __('A nombre de: :titular', ['titular' => $c->holder]));
                     }
                 }

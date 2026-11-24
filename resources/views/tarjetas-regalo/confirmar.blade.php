@@ -47,12 +47,8 @@
     @if($esTransferencia)
         <div class="p-4 my-4" style="background:#e3f4f5; border:1px solid #b9e2e5; border-radius:14px;">
             <h2 class="h5 fw-bold mb-1" style="color:#0b5f69;">{{ __('Cuentas para tu transferencia') }}</h2>
-            @if($cuentasPorMoneda->isNotEmpty())
                 <p class="small mb-2">{{ __('Al confirmar te daremos tu número de pedido para usarlo como referencia. Después sube tu comprobante en Mi cuenta → Mis pedidos.') }}</p>
                 @include('checkout._cuentas_bancarias')
-            @else
-                <p class="small mb-0">{{ __('Al confirmar te enviaremos por correo los datos para transferir.') }}</p>
-            @endif
         </div>
     @endif
 

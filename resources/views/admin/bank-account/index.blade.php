@@ -11,6 +11,13 @@
 @endpush
 
 @section('content')
+    @unless(\App\Models\BankAccount::hayActivas())
+        <div class="alert alert-warning">
+            <strong>{{ __('No hay ninguna cuenta visible.') }}</strong>
+            {{ __('Los clientes que pagan por transferencia ven :numero y el aviso de que todavía no transfieran. Edita una cuenta y activa "Visible para los clientes".', ['numero' => \App\Models\BankAccount::NUMERO_POR_CONFIRMAR]) }}
+        </div>
+    @endunless
+
     <div class="alert alert-info small">
         {{ __('Estas cuentas se muestran al cliente cuando paga por transferencia o depósito: en la página de gracias, en el correo del pedido y en Mi cuenta → Mis pedidos. Solo se muestran las activas.') }}
         <br><strong>{{ __('Solo los roles con permiso "bank accounts" (por defecto Superusuario, Admin y Gerente) pueden ver y cambiar esta página.') }}</strong>

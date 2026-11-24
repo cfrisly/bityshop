@@ -75,6 +75,22 @@
             </div>
         @endforeach
     </div>
+    @php
+        // Tarjetas que esta persona compró por transferencia y todavía no ha pagado
+        $porPagar = $tarjetas->filter(fn ($t) => $t->status === \App\Models\GiftCard::PENDIENTE_PAGO && $t->order_id && auth()->id() === (int) $t->purchaser_id)
+            ->map(fn ($t) => \Vanilo\Order\Models\OrderProxy::find($t->order_id))->filter()->unique('id')
+            ->filter(fn ($o) => \App\Support\Pagos::puedeSubirComprobante($o)
+                && !\App\Models\PaymentReceipt::where('order_id', $o->id)->where('status', \App\Models\PaymentReceipt::EN_REVISION)->exists());
+    @endphp
+    @if($porPagar->isNotEmpty())
+        <div class="p-3 mb-3" style="background:#e3f4f5; border:1px solid #b9e2e5; border-radius:14px;">
+            <div class="fw-bold mb-1" style="color:#0b5f69;">{{ __('Cuentas para pagar tu tarjeta de regalo') }}</div>
+            @foreach($porPagar as $o)
+                <div class="small">{{ __('Pedido :numero', ['numero' => $o->number]) }}: <strong>Q{{ number_format((float) $o->total(), 2) }}</strong> · <a href="{{ route('home', ['section' => 'orders']) }}#pedido-{{ $o->id }}">{{ __('Siguiente paso: sube tu comprobante') }} →</a></div>
+            @endforeach
+            <div class="mt-2">@include('checkout._cuentas_bancarias')</div>
+        </div>
+    @endif
     <p class="small text-muted">{{ __('El código completo se muestra cuando la tarjeta está activa. Las tarjetas compradas se activan al confirmar el pago.') }} {{ __('Si pagaste por transferencia, sube el comprobante en Mis pedidos.') }}</p>
 
     <script>

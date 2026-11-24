@@ -16,7 +16,7 @@
                 <div><div class="small text-muted">{{ __('Forma de pago') }}</div><div class="fs-5 fw-bold">{{ $paymentMethod->name }}</div></div>
             @endif
         </div>
-        @php $conCuentas = \App\Support\Pagos::pideComprobante($paymentMethod) && \App\Models\BankAccount::where('is_active', true)->exists(); @endphp
+        @php $conCuentas = \App\Support\Pagos::pideComprobante($paymentMethod); @endphp
         @if($conCuentas)
             @include('checkout._cuentas_bancarias')
         @endif
