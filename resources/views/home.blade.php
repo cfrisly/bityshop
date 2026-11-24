@@ -407,8 +407,13 @@
 
                 <div class="card">
 
-                    <div class="card-header">
-                        <h5>{{ __('Mis Pedidos') }}</h5>
+                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <h5 class="mb-0">{{ $historial ? __('Historial de pedidos') : __('Mis Pedidos') }}</h5>
+                        @if ($historial)
+                            <a href="{{ route('home', ['section' => 'orders']) }}" class="btn btn-sm btn-outline-secondary">&larr; {{ __('Volver a Mis pedidos') }}</a>
+                        @else
+                            <a href="{{ route('home', ['section' => 'orders', 'ver' => 'historial']) }}" class="btn btn-sm btn-outline-secondary">{{ __('Ver historial') }}</a>
+                        @endif
                     </div>
 
                     <div class="card-body">
@@ -420,157 +425,41 @@
                             <div class="alert alert-danger">{{ session('error') }}</div>
                         @endif
 
-                        @if ($orders->isEmpty())
+                        @if ($historial)
 
-                            <div class="alert alert-info">
-                                {{ __('Aún no tienes pedidos realizados.') }}
-                            </div>
+                            {{-- Historial: todos los pedidos, también los cancelados --}}
+                            @forelse ($historial as $order)
+                                @include('home._pedido')
+                            @empty
+                                <div class="alert alert-info">{{ __('Aún no tienes pedidos realizados.') }}</div>
+                            @endforelse
+
+                            {{ $historial->links('pagination::bootstrap-5') }}
 
                         @else
 
-                            @foreach ($orders as $order)
+                            <h6 class="fw-bold mb-3">{{ __('Compras pendientes') }} <span class="text-muted fw-normal">({{ $pendientes->count() }})</span></h6>
+                            @forelse ($pendientes as $order)
+                                @include('home._pedido')
+                            @empty
+                                <p class="text-muted">{{ __('No tienes compras pendientes.') }}</p>
+                            @endforelse
 
-                                <div class="card mb-4" id="pedido-{{ $order->id }}">
+                            <hr>
 
-                                    {{-- CABECERA DEL PEDIDO --}}
-                                    <div class="card-header">
+                            <h6 class="fw-bold mb-3">{{ __('Compras realizadas') }} <span class="text-muted fw-normal">({{ $totalRealizadas }})</span></h6>
+                            @forelse ($realizadas as $order)
+                                @include('home._pedido')
+                            @empty
+                                <p class="text-muted">{{ __('Aún no tienes compras realizadas.') }}</p>
+                            @endforelse
 
-                                        <div class="d-flex justify-content-between align-items-center">
-
-                                            {{-- Información del pedido --}}
-                                            <div>
-
-                                                <strong>
-                                                    {{ __('Orden #') }}{{ $order->number }}
-                                                </strong>
-
-                                                <br>
-
-                                                <small class="text-muted">
-                                                    {{ __('Fecha:') }}
-                                                    {{ \Carbon\Carbon::parse($order->ordered_at)->format('d/m/Y H:i') }}
-                                                </small>
-
-                                            </div>
-
-
-                                            {{-- Estado y botón --}}
-                                            <div class="d-flex align-items-center gap-2">
-
-                                                <span class="badge text-bg-{{ \App\Support\Pagos::colorEstadoPedido($order) }}">
-                                                    {{ \App\Support\Pagos::estadoPedido($order) }}
-                                                </span>
-
-
-                                                {{-- Cancelar pedido --}}
-                                                @if (strtolower($order->status) == 'pending')
-
-                                                    <form
-                                                        action="{{ route('orders.cancel', $order->id) }}"
-                                                        method="POST"
-                                                        style="display: inline;"
-                                                        onsubmit="return confirm(@js(__('¿Seguro que deseas cancelar este pedido?')));"
-                                                    >
-
-                                                        @csrf
-
-                                                        <button
-                                                            type="submit"
-                                                            class="btn btn-sm btn-danger"
-                                                        >
-                                                            {{ __('Cancelar pedido') }}
-                                                        </button>
-
-                                                    </form>
-
-                                                @endif
-
-                                            </div>
-
-                                        </div>
-
-                                    </div>
-
-
-                                    {{-- PAGO: siguiente paso (subir comprobante de transferencia) --}}
-                                    @include('home._pago_pedido', ['comprobantes' => $comprobantes->get($order->id, collect())])
-
-                                    {{-- PRODUCTOS DEL PEDIDO --}}
-                                    <div class="card-body">
-
-                                        @foreach ($order->items as $item)
-
-                                            <div class="row align-items-center mb-3">
-
-                                                {{-- Imagen --}}
-                                                <div class="col-md-2">
-
-                                                    <div class="border rounded p-2 text-center">
-
-                                                        @if ($item->product && $item->product->hasImage())
-
-                                                            <img
-                                                                src="{{ $item->product->getThumbnailUrl() }}"
-                                                                alt="{{ $item->name }}"
-                                                                class="img-fluid"
-                                                                style="max-height: 100px; object-fit: contain;"
-                                                            >
-
-                                                        @else
-
-                                                            <span style="font-size: 35px;">
-                                                                🛍️
-                                                            </span>
-
-                                                        @endif
-
-                                                    </div>
-
-                                                </div>
-
-
-                                                {{-- Información --}}
-                                                <div class="col-md-6">
-
-                                                    <h6 class="mb-1">
-                                                        {{ $item->name }}
-                                                    </h6>
-
-                                                    <small class="text-muted">
-                                                        {{ __('Código:') }}
-                                                        {{ $item->product->sku ?? 'Sin codigo' }}
-                                                    </small>
-
-                                                    <br>
-
-                                                    <small>
-                                                        {{ __('Cantidad:') }}
-                                                        {{ $item->quantity }}
-                                                    </small>
-
-                                                </div>
-
-
-                                                {{-- Precio --}}
-                                                <div class="col-md-4 text-end">
-
-                                                    <strong>
-                                                        {{ format_price($item->price) }}
-                                                    </strong>
-
-                                                </div>
-
-                                            </div>
-
-                                        @endforeach
-
-                                    </div>
-
-                                </div>
-
-                                <hr>
-
-                            @endforeach
+                            @if ($totalRealizadas > $realizadas->count())
+                                <p class="small text-muted mb-0">
+                                    {{ __('Mostramos las :n más recientes.', ['n' => $realizadas->count()]) }}
+                                    <a href="{{ route('home', ['section' => 'orders', 'ver' => 'historial']) }}">{{ __('Ver historial') }}</a>
+                                </p>
+                            @endif
 
                         @endif
 

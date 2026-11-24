@@ -477,7 +477,6 @@
     "El equipo de :tienda": "El equipo de :tienda",
     "El nombre es obligatorio.": "El nombre es obligatorio.",
     "El país seleccionado no es válido.": "El país seleccionado no es válido.",
-    "El pedido fue cancelado correctamente.": "El pedido fue cancelado correctamente.",
     "El total lo cubrió tu tarjeta de regalo.": "El total lo cubrió tu tarjeta de regalo.",
     "Electronic transmission of information over distances, including voice, data, text, and video. These services are provided through networks utilizing cables, telephone lines, satellites, or internet protocols.": "Transmisión electrónica de información a distancia, como voz, datos, texto y video, por redes de cable, telefonía, satélite o internet.",
     "Elige el monto de la tarjeta.": "Elige el monto de la tarjeta.",
@@ -1599,5 +1598,14 @@
     "No puedes emitir una tarjeta para ti mismo. Asígnala a otro usuario.": "No puedes emitir una tarjeta para ti mismo. Asígnala a otro usuario.",
     "Elige un usuario registrado (escribe su nombre o correo) o escribe el correo de otra persona.": "Elige un usuario registrado (escribe su nombre o correo) o escribe el correo de otra persona.",
     "Compra del pedido :numero: el pago lo confirmó quien la compró.": "Compra del pedido :numero: el pago lo confirmó quien la compró.",
-    "La tarjeta :codigo quedó pendiente de autorización: la compraste tú, así que la tiene que autorizar otra persona.": "La tarjeta :codigo quedó pendiente de autorización: la compraste tú, así que la tiene que autorizar otra persona."
+    "La tarjeta :codigo quedó pendiente de autorización: la compraste tú, así que la tiene que autorizar otra persona.": "La tarjeta :codigo quedó pendiente de autorización: la compraste tú, así que la tiene que autorizar otra persona.",
+    "Compras pendientes": "Compras pendientes",
+    "No tienes compras pendientes.": "No tienes compras pendientes.",
+    "Compras realizadas": "Compras realizadas",
+    "Aún no tienes compras realizadas.": "Aún no tienes compras realizadas.",
+    "Mostramos las :n más recientes.": "Mostramos las :n más recientes.",
+    "Ver historial": "Ver historial",
+    "Historial de pedidos": "Historial de pedidos",
+    "Volver a Mis pedidos": "Volver a Mis pedidos",
+    "El pedido fue cancelado correctamente. Lo puedes ver en el historial.": "El pedido fue cancelado correctamente. Lo puedes ver en el historial."
 }

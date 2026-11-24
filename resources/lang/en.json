@@ -137,7 +137,6 @@
     "El equipo de :tienda": "The :tienda team",
     "El nombre es obligatorio.": "The name is required.",
     "El país seleccionado no es válido.": "The selected country is not valid.",
-    "El pedido fue cancelado correctamente.": "The order was cancelled.",
     "El total lo cubrió tu tarjeta de regalo.": "Your gift card covered the total.",
     "Elige el monto de la tarjeta.": "Choose the card amount.",
     "Elige un monto de la lista o escribe uno entre :min y :max.": "Choose an amount from the list or enter one between :min and :max.",
@@ -654,5 +653,14 @@
     "No puedes emitir una tarjeta para ti mismo. Asígnala a otro usuario.": "You can't issue a card to yourself. Assign it to another user.",
     "Elige un usuario registrado (escribe su nombre o correo) o escribe el correo de otra persona.": "Choose a registered user (type their name or email) or type someone else's email.",
     "Compra del pedido :numero: el pago lo confirmó quien la compró.": "Purchase in order :numero: the payment was confirmed by the buyer.",
-    "La tarjeta :codigo quedó pendiente de autorización: la compraste tú, así que la tiene que autorizar otra persona.": "Card :codigo is pending authorization: you bought it, so someone else has to approve it."
+    "La tarjeta :codigo quedó pendiente de autorización: la compraste tú, así que la tiene que autorizar otra persona.": "Card :codigo is pending authorization: you bought it, so someone else has to approve it.",
+    "Compras pendientes": "Pending purchases",
+    "No tienes compras pendientes.": "You have no pending purchases.",
+    "Compras realizadas": "Completed purchases",
+    "Aún no tienes compras realizadas.": "You have no completed purchases yet.",
+    "Mostramos las :n más recientes.": "Showing the :n most recent.",
+    "Ver historial": "View history",
+    "Historial de pedidos": "Order history",
+    "Volver a Mis pedidos": "Back to My orders",
+    "El pedido fue cancelado correctamente. Lo puedes ver en el historial.": "The order was cancelled. You can see it in your history."
 }

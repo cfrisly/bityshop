@@ -33,6 +33,6 @@ class OrderController extends Controller
 
         return redirect()
             ->route('home', ['section' => 'orders'])
-            ->with('success', __('El pedido fue cancelado correctamente.'));
+            ->with('success', __('El pedido fue cancelado correctamente. Lo puedes ver en el historial.'));
     }
 }

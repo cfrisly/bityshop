@@ -11,6 +11,7 @@ use Konekt\Customer\Models\CustomerTypeProxy;
 use Konekt\Address\Models\AddressProxy;
 use Konekt\Address\Models\AddressTypeProxy;
 use Konekt\Address\Models\CountryProxy;
+use Vanilo\Order\Models\OrderStatus;
 
 class HomeController extends Controller
 {
@@ -29,14 +30,21 @@ class HomeController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
         $user = Auth::user();
 
-        // Los 5 más recientes y, además, los que siguen pendientes (para que pueda pagarlos o subir el comprobante)
-        $orders = $user->orders()->latest()->take(5)->get()
-            ->merge($user->orders()->where('status', 'pending')->latest()->get())
-            ->unique('id')->sortByDesc('created_at')->values();
+        // Mis pedidos: compras pendientes (todas) y las últimas realizadas.
+        // Los cancelados solo se ven en el historial, que tiene todos los pedidos.
+        $pedidos = fn () => $user->orders()->with('items')->latest()->latest('id');
+        $historial = $pendientes = $realizadas = null;
+        if ($request->query('ver') === 'historial') {
+            $historial = $pedidos()->paginate(10)->withQueryString();
+        } else {
+            $pendientes = $pedidos()->whereIn('status', [OrderStatus::PENDING, OrderStatus::PROCESSING])->get();
+            $realizadas = $pedidos()->where('status', OrderStatus::COMPLETED)->take(5)->get();
+        }
+        $visibles = $historial ? $historial->getCollection() : $pendientes->concat($realizadas);
 
             $customer = $this->findCustomer($user);
 
@@ -46,14 +54,17 @@ class HomeController extends Controller
         
         return view('home', [
             'user' => $user,
-            'orders' => $orders,
+            'historial' => $historial,
+            'pendientes' => $pendientes,
+            'realizadas' => $realizadas,
+            'totalRealizadas' => $user->orders()->where('status', OrderStatus::COMPLETED)->count(),
             'customer' =>$customer,
             'address' => $address,
             'addresses' => $customer ? $customer->addresses()->latest()->get() : collect(),
             'countries' => CountryProxy::orderBy('name')->get(),
             'favorites' => $user->favoriteProducts()->orderBy('favorites.created_at', 'desc')->get(),
             'giftCards' => GiftCardShopController::tarjetasDe($user),
-            'comprobantes' => \App\Models\PaymentReceipt::whereIn('order_id', $orders->pluck('id'))->latest('id')->get()->groupBy('order_id'),
+            'comprobantes' => \App\Models\PaymentReceipt::whereIn('order_id', $visibles->pluck('id'))->latest('id')->get()->groupBy('order_id'),
             'giftCardForm' => app(GiftCardShopController::class)->datosCompra(),
         ]);
     }
