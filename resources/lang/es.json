@@ -1625,5 +1625,16 @@
     "{1} ¡Solo queda 1!|[2,*] ¡Solo quedan :count!": "{1} ¡Solo queda 1!|[2,*] ¡Solo quedan :count!",
     "Ya no hay existencias": "Ya no hay existencias",
     "Copiar": "Copiar",
-    "¡Copiado!": "¡Copiado!"
+    "¡Copiado!": "¡Copiado!",
+    "Esa tarjeta de regalo no está aplicada en tu carrito.": "Esa tarjeta de regalo no está aplicada en tu carrito.",
+    "Escribe un monto mayor que 0, o quita la tarjeta.": "Escribe un monto mayor que 0, o quita la tarjeta.",
+    "El saldo de la tarjeta es :saldo: no puedes usar más.": "El saldo de la tarjeta es :saldo: no puedes usar más.",
+    "Se usará lo máximo posible de tu tarjeta de regalo.": "Se usará lo máximo posible de tu tarjeta de regalo.",
+    "Se usarán hasta :monto de tu tarjeta de regalo.": "Se usarán hasta :monto de tu tarjeta de regalo.",
+    "Escribe un monto válido.": "Escribe un monto válido.",
+    "¿Cuánto quieres usar?": "¿Cuánto quieres usar?",
+    "Usar": "Usar",
+    "Quedan guardados en la tarjeta:": "Quedan guardados en la tarjeta:",
+    "Usar lo máximo": "Usar lo máximo",
+    "Con este monto pagarías :total. Presiona \"Usar\" para aplicarlo.": "Con este monto pagarías :total. Presiona \"Usar\" para aplicarlo."
 }

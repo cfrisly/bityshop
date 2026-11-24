@@ -52,6 +52,7 @@ Route::group(['prefix' => 'cart', 'as' => 'cart.'], function() {
    Route::post('cupon', 'CartController@applyCoupon')->name('coupon.apply');
    Route::post('regalo', 'CartController@toggleGift')->name('gift');
    Route::post('tarjeta', 'CartController@applyGiftCard')->name('giftcard.apply');
+   Route::post('tarjeta/{code}/monto', 'CartController@giftCardAmount')->name('giftcard.amount');
    Route::post('tarjeta/{code}/quitar', 'CartController@removeGiftCard')->name('giftcard.remove');
    Route::post('cupon/{code}/quitar', 'CartController@removeCoupon')->name('coupon.remove');
 });

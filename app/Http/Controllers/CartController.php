@@ -82,6 +82,16 @@ class CartController extends Controller
             : redirect()->route('cart.show')->with('tarjeta_error', $mensaje)->withInput();
     }
 
+    /** El cliente elige cuánto usar de la tarjeta; el resto queda guardado en ella */
+    public function giftCardAmount(Request $request, string $code)
+    {
+        $request->validate(['monto' => ['nullable', 'numeric']], ['monto.numeric' => __('Escribe un monto válido.')]);
+        $maximo = $request->boolean('maximo') || !$request->filled('monto');
+        [$ok, $mensaje] = \App\Support\TarjetasRegalo::fijarMonto($code, $maximo ? null : (float) $request->input('monto'));
+
+        return redirect()->route('cart.show')->with($ok ? 'tarjeta_monto_ok' : 'tarjeta_monto_error', $mensaje);
+    }
+
     public function removeGiftCard(string $code)
     {
         \App\Support\TarjetasRegalo::quitar($code);

@@ -46,6 +46,7 @@
     .ct-coupon summary::-webkit-details-marker { display: none; }
     .ct-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 16px; }
     .ct-total { display: flex; justify-content: space-between; font-size: 22px; font-weight: 700; border-top: 1px solid #dfe3e8; margin-top: 8px; padding: 12px 0 16px; }
+    .ct-tarjeta { background: #f1faf5; border: 1px solid #cfeadb; border-radius: 12px; padding: 12px; margin: 8px 0; color: #146c43; }
     .ct-pay { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 52px; border-radius: 999px; background: #ffd43b; color: #292942 !important; font-size: 18px; font-weight: 700; border: 0; }
     .ct-pay:hover { background: #fcc419; text-decoration: none !important; }
     .ct-more { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 46px; border-radius: 999px; background: #fff; border: 1px solid #ced4da; color: #292942 !important; font-weight: 600; margin-top: 10px; }
@@ -347,23 +348,78 @@
                 </div>
                 @php
                     $totalAntesTarjeta = $subtotal + $discount + ($gift ? $giftCost : 0) + ($shipping['costo'] ?? 0);
-                    $descuentoTarjeta = round(min($totalAntesTarjeta, (float) $giftCards->sum('balance')), 2);
+                    $repartoTarjetas = \App\Support\TarjetasRegalo::reparto($totalAntesTarjeta);
+                    $descuentoTarjeta = round($repartoTarjetas->sum('usa'), 2);
                 @endphp
-                @foreach($giftCards as $gc)
-                    <div class="ct-row text-success">
-                        <span>{{ __('Tarjeta de regalo') }}
-                            <form action="{{ route('cart.giftcard.remove', $gc->code) }}" method="POST" class="d-inline">
-                                @csrf
-                                <button class="badge bg-success-subtle text-success border-0" title="{{ __('Quitar') }}">{{ $gc->codigoOculto() }} &times;</button>
-                            </form>
-                        </span>
-                        <span class="small">{{ __('saldo') }} Q{{ number_format($gc->balance, 2) }}</span>
+                @foreach($repartoTarjetas as $rt)
+                    @php $gc = $rt['card']; @endphp
+                    <div class="ct-tarjeta" data-saldo="{{ $gc->balance }}">
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <span>🎁 {{ __('Tarjeta de regalo') }}
+                                <form action="{{ route('cart.giftcard.remove', $gc->code) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    <button class="badge bg-success-subtle text-success border-0" title="{{ __('Quitar') }}">{{ $gc->codigoOculto() }} &times;</button>
+                                </form>
+                            </span>
+                            <span class="small text-nowrap">{{ __('saldo') }} Q{{ number_format($gc->balance, 2) }}</span>
+                        </div>
+                        <form action="{{ route('cart.giftcard.amount', $gc->code) }}" method="POST" class="mt-2">
+                            @csrf
+                            <label class="small fw-bold" for="tr-usar-{{ $gc->id }}">{{ __('¿Cuánto quieres usar?') }}</label>
+                            <div class="d-flex gap-2">
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text">Q</span>
+                                    <input type="number" class="form-control js-usar-tarjeta" id="tr-usar-{{ $gc->id }}" name="monto" step="0.01" min="0.01" max="{{ number_format($gc->balance, 2, '.', '') }}" value="{{ number_format($rt['usa'], 2, '.', '') }}">
+                                </div>
+                                <button class="btn btn-sm btn-outline-success">{{ __('Usar') }}</button>
+                            </div>
+                            <div class="small text-muted mt-1">
+                                {{ __('Quedan guardados en la tarjeta:') }} <strong class="js-queda-tarjeta">Q{{ number_format($rt['queda'], 2) }}</strong>
+                                @if($rt['usa'] < $rt['maximo'])
+                                    · <button name="maximo" value="1" formnovalidate class="btn btn-link btn-sm p-0 align-baseline">{{ __('Usar lo máximo') }}</button>
+                                @endif
+                            </div>
+                        </form>
                     </div>
                 @endforeach
+                @if(session('tarjeta_monto_error') || $errors->has('monto'))
+                    <div class="text-danger small">{{ session('tarjeta_monto_error') ?: $errors->first('monto') }}</div>
+                @elseif(session('tarjeta_monto_ok'))
+                    <div class="text-success small">{{ session('tarjeta_monto_ok') }}</div>
+                @endif
                 @if($descuentoTarjeta > 0)
                     <div class="ct-row text-success"><span>{{ __('Pagado con tarjeta de regalo') }}</span><span>-<x-precio :valor="$descuentoTarjeta"/></span></div>
                 @endif
                 <div class="ct-total"><span>{{ __('Total') }}</span><x-precio :valor="$totalAntesTarjeta - $descuentoTarjeta"/></div>
+                @if($repartoTarjetas->isNotEmpty())
+                    {{-- Vista previa al escribir el monto (se guarda al presionar "Usar") --}}
+                    <div class="small text-muted js-previa-tarjeta" style="display:none" data-total="{{ $totalAntesTarjeta }}"></div>
+                    <script>
+                    (function () {
+                        var previa = document.querySelector('.js-previa-tarjeta');
+                        var texto = {!! json_encode(__('Con este monto pagarías :total. Presiona "Usar" para aplicarlo.'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!};
+                        var fmt = function (v) { return 'Q' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+                        function pintar() {
+                            var resta = parseFloat(previa.dataset.total);
+                            document.querySelectorAll('.ct-tarjeta').forEach(function (c) {
+                                var saldo = parseFloat(c.dataset.saldo), v = parseFloat(c.querySelector('.js-usar-tarjeta').value);
+                                var usa = Math.max(0, Math.min(isNaN(v) ? saldo : v, saldo, resta));
+                                resta -= usa;
+                                c.querySelector('.js-queda-tarjeta').textContent = fmt(saldo - usa);
+                            });
+                            previa.textContent = texto.replace(':total', fmt(Math.max(0, resta)));
+                            previa.style.display = '';
+                        }
+                        document.querySelectorAll('.js-usar-tarjeta').forEach(function (i) { i.addEventListener('input', pintar); });
+                        // Si escribió un monto y va a pagar sin presionar "Usar", primero se aplica
+                        document.addEventListener('click', function (e) {
+                            if (!e.target.closest('a.ct-pay')) { return; }
+                            var cambiado = Array.prototype.find.call(document.querySelectorAll('.js-usar-tarjeta'), function (i) { return i.value !== i.defaultValue; });
+                            if (cambiado) { e.preventDefault(); cambiado.form.querySelector('.btn-outline-success').click(); }
+                        });
+                    })();
+                    </script>
+                @endif
 
                 @if($faltantes->isNotEmpty())
                     <div class="alert alert-danger small mb-2">{{ \App\Support\Existencias::mensaje($faltantes) }} {{ __('Ajusta tu carrito para continuar.') }}</div>

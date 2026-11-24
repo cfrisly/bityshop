@@ -17,6 +17,8 @@ class TarjetasRegalo
 {
     /** Códigos de tarjetas que el cliente aplicó en el carrito */
     public const SESION = 'carrito.tarjetas';
+    /** Cuánto quiere usar el cliente de cada tarjeta [código => monto]; sin monto se usa lo máximo posible */
+    public const SESION_MONTOS = 'carrito.tarjetas_montos';
 
     /** Producto interno con el que se registra la venta en el pedido (creado por la migración) */
     public const SKU = 'TARJETA-REGALO';
@@ -31,12 +33,72 @@ class TarjetasRegalo
             return collect();
         }
 
-        return GiftCard::whereIn('code', $codigos)->get()->filter->sePuedeUsar()->values();
+        // En el orden en que se aplicaron
+        return GiftCard::whereIn('code', $codigos)->get()->filter->sePuedeUsar()
+            ->sortBy(fn ($c) => array_search($c->code, $codigos, true))->values();
     }
 
+    /** Lo más que se puede descontar con las tarjetas aplicadas (saldo, o lo que eligió usar el cliente) */
     public static function saldoAplicado(): float
     {
-        return round((float) self::aplicadas()->sum('balance'), 2);
+        return round((float) self::aplicadas()->sum(fn ($c) => self::limite($c)), 2);
+    }
+
+    /** Monto que el cliente eligió usar de esta tarjeta (null = lo máximo posible) */
+    public static function montoElegido(GiftCard $card): ?float
+    {
+        $monto = ((array) session(self::SESION_MONTOS, []))[$card->code] ?? null;
+
+        return $monto === null ? null : round((float) $monto, 2);
+    }
+
+    /** Lo más que se puede usar de esta tarjeta */
+    private static function limite(GiftCard $card): float
+    {
+        return round(min((float) $card->balance, self::montoElegido($card) ?? (float) $card->balance), 2);
+    }
+
+    /**
+     * Cuánto se usa de cada tarjeta para pagar un total y cuánto le queda.
+     * @return Collection [['card', 'usa', 'queda', 'maximo']]
+     */
+    public static function reparto(float $total): Collection
+    {
+        $restante = max(0.0, round($total, 2));
+
+        return self::aplicadas()->map(function ($card) use (&$restante) {
+            $maximo = round(min((float) $card->balance, $restante), 2);
+            $usa = min($maximo, self::limite($card));
+            $restante = round($restante - $usa, 2);
+
+            return ['card' => $card, 'usa' => $usa, 'queda' => round((float) $card->balance - $usa, 2), 'maximo' => $maximo];
+        });
+    }
+
+    /** El cliente elige cuánto usar de una tarjeta que ya aplicó (null = lo máximo posible) */
+    public static function fijarMonto(string $codigo, ?float $monto): array
+    {
+        $card = self::aplicadas()->firstWhere('code', $codigo);
+        if (!$card) {
+            return [false, __('Esa tarjeta de regalo no está aplicada en tu carrito.')];
+        }
+        if ($monto !== null && round($monto, 2) < 0.01) {
+            return [false, __('Escribe un monto mayor que 0, o quita la tarjeta.')];
+        }
+        if ($monto !== null && round($monto, 2) > round((float) $card->balance, 2)) {
+            return [false, __('El saldo de la tarjeta es :saldo: no puedes usar más.', ['saldo' => 'Q' . number_format($card->balance, 2)])];
+        }
+
+        $montos = (array) session(self::SESION_MONTOS, []);
+        unset($montos[$codigo]);
+        if ($monto !== null) {
+            $montos[$codigo] = round($monto, 2);
+        }
+        session([self::SESION_MONTOS => $montos]);
+
+        return [true, $monto === null
+            ? __('Se usará lo máximo posible de tu tarjeta de regalo.')
+            : __('Se usarán hasta :monto de tu tarjeta de regalo.', ['monto' => 'Q' . number_format($monto, 2)])];
     }
 
     /** Cuánto se descontaría de un total (no más que el total) */
@@ -73,6 +135,7 @@ class TarjetasRegalo
     public static function quitar(string $codigo): void
     {
         session([self::SESION => array_values(array_diff((array) session(self::SESION, []), [$codigo]))]);
+        session([self::SESION_MONTOS => array_diff_key((array) session(self::SESION_MONTOS, []), [$codigo => true])]);
     }
 
     /**
@@ -87,7 +150,7 @@ class TarjetasRegalo
             if ($restante <= 0) {
                 break;
             }
-            $usado = $card->canjear($restante, $order->id, auth()->id());
+            $usado = $card->canjear(min($restante, self::limite($card)), $order->id, auth()->id());
             if ($usado > 0) {
                 $order->adjustments()->create(new SimpleDiscount($usado))
                     ->update(['title' => __('Tarjeta de regalo :codigo', ['codigo' => $card->codigoOculto()]), 'origin' => $card->code]);
@@ -95,7 +158,7 @@ class TarjetasRegalo
                 $total += $usado;
             }
         }
-        session()->forget(self::SESION);
+        session()->forget([self::SESION, self::SESION_MONTOS]);
 
         return $total;
     }

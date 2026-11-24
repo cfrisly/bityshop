@@ -680,5 +680,16 @@
     "{1} ¡Solo queda 1!|[2,*] ¡Solo quedan :count!": "{1} Only 1 left!|[2,*] Only :count left!",
     "Ya no hay existencias": "Out of stock",
     "Copiar": "Copy",
-    "¡Copiado!": "Copied!"
+    "¡Copiado!": "Copied!",
+    "Esa tarjeta de regalo no está aplicada en tu carrito.": "That gift card isn't applied to your cart.",
+    "Escribe un monto mayor que 0, o quita la tarjeta.": "Enter an amount greater than 0, or remove the card.",
+    "El saldo de la tarjeta es :saldo: no puedes usar más.": "The card balance is :saldo: you can't use more.",
+    "Se usará lo máximo posible de tu tarjeta de regalo.": "As much of your gift card as possible will be used.",
+    "Se usarán hasta :monto de tu tarjeta de regalo.": "Up to :monto of your gift card will be used.",
+    "Escribe un monto válido.": "Enter a valid amount.",
+    "¿Cuánto quieres usar?": "How much do you want to use?",
+    "Usar": "Use",
+    "Quedan guardados en la tarjeta:": "Remaining on the card:",
+    "Usar lo máximo": "Use the maximum",
+    "Con este monto pagarías :total. Presiona \"Usar\" para aplicarlo.": "With this amount you'd pay :total. Press \"Use\" to apply it."
 }
