@@ -87,7 +87,7 @@ class GiftCardCartTest extends TestCase
     #[Test]
     public function al_pagar_el_carrito_se_crea_la_tarjeta_con_su_monto_y_se_activa_al_confirmar_el_pago()
     {
-        $producto = Product::create(['name' => 'Taza', 'sku' => 'TAZA-1', 'state' => ProductState::ACTIVE(), 'price' => 80]);
+        $producto = Product::create(['name' => 'Taza', 'sku' => 'TAZA-1', 'stock' => 100, 'state' => ProductState::ACTIVE(), 'price' => 80]);
         $this->actingAs($this->cliente)->post(route('cart.add', $producto));
         $this->actingAs($this->cliente)->post(route('gift-cards.cart'), ['monto' => 150, 'recipient_name' => 'Luis', 'recipient_email' => 'luis@example.com']);
 

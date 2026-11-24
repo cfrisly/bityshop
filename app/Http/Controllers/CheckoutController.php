@@ -6,6 +6,8 @@ use App\Http\Middleware\CuponesDeSesion;
 use App\Http\Requests\CheckoutRequest;
 use App\Support\Carrito;
 use App\Support\Envio;
+use App\Support\Existencias;
+use App\Exceptions\SinExistencias;
 use Vanilo\Checkout\Events\ShippingMethodSelected;
 use Vanilo\Adjustments\Adjusters\SimpleFee;
 use Vanilo\Checkout\Events\CouponUtilized;
@@ -41,6 +43,11 @@ class CheckoutController extends Controller
             flash()->info(__('Actualizamos el precio de: :productos.', ['productos' => implode(', ', $cambiados)]));
         }
 
+        // Si ya no hay existencias de algo, se ajusta en el carrito antes de pagar
+        if ($respuesta = $this->sinExistencias()) {
+            return $respuesta;
+        }
+
         $checkout = false;
 
         if ($this->cart->isNotEmpty()) {
@@ -62,6 +69,10 @@ class CheckoutController extends Controller
 
     public function submit(CheckoutRequest $request, OrderFactory $orderFactory)
     {
+        if ($respuesta = $this->sinExistencias()) {
+            return $respuesta;
+        }
+
         // El pedido siempre se cobra con el precio vigente
         Carrito::actualizarPrecios();
         $this->checkout->update($request->all());
@@ -77,7 +88,14 @@ class CheckoutController extends Controller
         $giftCost = Carrito::regalo() ? Carrito::costoRegalo() : null;
 
         /** @var Order $order */
-        $order = $orderFactory->createFromCheckout($this->checkout);
+        try {
+            // Revisa y descuenta las existencias en el mismo paso en que se crea el pedido
+            $order = Existencias::vender(fn () => $orderFactory->createFromCheckout($this->checkout));
+        } catch (SinExistencias $e) {
+            flash()->error($e->getMessage());
+
+            return redirect()->route('cart.show');
+        }
         if (auth()->check()){
             $order->user_id = auth()->id();
         }
@@ -132,6 +150,20 @@ class CheckoutController extends Controller
             'paymentRequest' => $paymentRequest,
             'paymentMethod' => $paymentMethod,
         ]);
+    }
+
+    private function sinExistencias()
+    {
+        if (Existencias::quitarBorrados()) {
+            flash()->warning(__('Quitamos de tu carrito productos que ya no están disponibles.'));
+        }
+        $faltantes = Existencias::faltantes();
+        if ($faltantes->isEmpty()) {
+            return null;
+        }
+        flash()->error(Existencias::mensaje($faltantes) . ' ' . __('Ajusta tu carrito para continuar.'));
+
+        return redirect()->route('cart.show');
     }
 
     /** Promociones que dejaron un descuento en el pedido o en sus productos */

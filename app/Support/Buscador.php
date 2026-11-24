@@ -69,7 +69,7 @@ class Buscador
 
         $frase = self::plano($q);
 
-        return $productos->concat($maestros)
+        return Existencias::soloDisponibles($productos->concat($maestros))
             ->map(fn ($p) => ['p' => $p, 'puntos' => self::puntos($p, $palabras, $frase)])
             ->sort(fn ($a, $b) => [$b['puntos'], (int) $b['p']->units_sold, $a['p']->name] <=> [$a['puntos'], (int) $a['p']->units_sold, $b['p']->name])
             ->pluck('p')

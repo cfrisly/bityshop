@@ -17,7 +17,7 @@ class ProductShowPageTest extends TestCase
     {
         $product = Product::create([
             'name'  => 'Dacia Logan',
-            'sku'   => 'DCA-LOGAN',
+            'sku'   => 'DCA-LOGAN', 'stock' => 100,
             'state' => ProductState::ACTIVE(),
             'price' => 11500
         ]);

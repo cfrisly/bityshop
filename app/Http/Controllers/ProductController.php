@@ -12,6 +12,7 @@ use App\Support\Ajustes;
 use App\Support\Buscador;
 use App\Support\Carrito;
 use App\Support\Envio;
+use App\Support\Existencias;
 use Vanilo\Properties\Models\PropertyProxy;
 
 class ProductController extends Controller
@@ -37,7 +38,7 @@ class ProductController extends Controller
         }
 
         return view('product.index', [
-            'products'   => Buscador::precargar($this->productFinder->getResults()),
+            'products'   => Buscador::precargar(Existencias::soloDisponibles($this->productFinder->getResults())),
             'taxonomies' => $taxonomies,
             'taxon'      => $taxon,
             'properties' => $properties,
@@ -52,6 +53,7 @@ class ProductController extends Controller
             ->where('price', '>', 0)
             ->whereColumn('original_price', '>', 'price')
             ->orderByRaw('(original_price - price) / original_price DESC')
+            ->tap(fn ($q) => Existencias::conExistencias($q))
             ->get();
 
         return $this->listado($products, __('Ofertas'), __('Por ahora no hay productos en oferta. ¡Vuelve pronto!'));
@@ -60,7 +62,7 @@ class ProductController extends Controller
     /** Lo + nuevo: los productos agregados más recientemente */
     public function nuevo()
     {
-        $products = ProductProxy::actives()->latest('created_at')->latest('id')->limit(24)->get();
+        $products = ProductProxy::actives()->tap(fn ($q) => Existencias::conExistencias($q))->latest('created_at')->latest('id')->limit(24)->get();
 
         return $this->listado($products, __('Lo + nuevo'), __('Todavía no hay productos nuevos.'));
     }
@@ -145,6 +147,7 @@ class ProductController extends Controller
                     ->whereKeyNot($product->id)
                     ->whereNotIn('id', $result->pluck('id'))
                     ->whereHas('taxons', fn ($q) => $q->whereIn('taxons.id', $taxonIds))
+                    ->tap(fn ($q) => Existencias::conExistencias($q))
                     ->orderByDesc('units_sold')
                     ->limit($limit - $result->count())
                     ->get()
@@ -156,6 +159,7 @@ class ProductController extends Controller
                 ProductProxy::actives()
                     ->whereKeyNot($product->id)
                     ->whereNotIn('id', $result->pluck('id'))
+                    ->tap(fn ($q) => Existencias::conExistencias($q))
                     ->orderByDesc('units_sold')
                     ->latest('id')
                     ->limit($limit - $result->count())

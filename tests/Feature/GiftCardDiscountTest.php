@@ -51,7 +51,7 @@ class GiftCardDiscountTest extends TestCase
 
     private function producto(float $precio): void
     {
-        $p = Product::create(['name' => 'Taza', 'sku' => 'TAZA-' . $precio, 'state' => ProductState::ACTIVE(), 'price' => $precio]);
+        $p = Product::create(['name' => 'Taza', 'sku' => 'TAZA-' . $precio, 'stock' => 100, 'state' => ProductState::ACTIVE(), 'price' => $precio]);
         $this->post(route('cart.add', $p));
     }
 

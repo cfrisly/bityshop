@@ -32,7 +32,7 @@ class PromotionTest extends TestCase
 
     private function agregar(string $sku, float $precio, int $cantidad = 1): void
     {
-        $p = Product::firstOrCreate(['sku' => $sku], ['name' => $sku, 'state' => ProductState::ACTIVE(), 'price' => $precio]);
+        $p = Product::firstOrCreate(['sku' => $sku], ['name' => $sku, 'stock' => 100, 'state' => ProductState::ACTIVE(), 'price' => $precio]);
         $this->post(route('cart.add', $p), ['qty' => $cantidad])->assertRedirect(route('cart.show'));
     }
 

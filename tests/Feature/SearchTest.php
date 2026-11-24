@@ -15,6 +15,7 @@ class SearchTest extends TestCase
     private function producto(string $name, array $extra = []): Product
     {
         return Product::create(array_merge([
+            'stock' => 100,
             'name' => $name,
             'sku' => 'SKU-' . md5($name),
             'state' => ProductState::ACTIVE(),

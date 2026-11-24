@@ -1611,5 +1611,17 @@
     "Código de la tarjeta:": "Código de la tarjeta:",
     "Escríbelo en el carrito, en \"Aplicar tarjeta de regalo\". Saldo: :saldo": "Escríbelo en el carrito, en \"Aplicar tarjeta de regalo\". Saldo: :saldo",
     "Enviada a :nombre": "Enviada a :nombre",
-    "El código aparecerá aquí cuando la tarjeta esté activa.": "El código aparecerá aquí cuando la tarjeta esté activa."
+    "El código aparecerá aquí cuando la tarjeta esté activa.": "El código aparecerá aquí cuando la tarjeta esté activa.",
+    "De \":producto\" solo quedan :n.": "De \":producto\" solo quedan :n.",
+    "Ya no hay existencias de \":producto\".": "Ya no hay existencias de \":producto\".",
+    "Un producto que ya no existe": "Un producto que ya no existe",
+    "Quitamos de tu carrito productos que ya no están disponibles.": "Quitamos de tu carrito productos que ya no están disponibles.",
+    "Ajusta tu carrito para continuar.": "Ajusta tu carrito para continuar.",
+    "\":producto\" está agotado por ahora.": "\":producto\" está agotado por ahora.",
+    "Solo agregamos :n de \":producto\": no hay más existencias.": "Solo agregamos :n de \":producto\": no hay más existencias.",
+    "Ya tienes en tu carrito todas las existencias de \":producto\".": "Ya tienes en tu carrito todas las existencias de \":producto\".",
+    "¡Pocas existencias! No te quedes sin el tuyo": "¡Pocas existencias! No te quedes sin el tuyo",
+    "Agotado": "Agotado",
+    "{1} ¡Solo queda 1!|[2,*] ¡Solo quedan :count!": "{1} ¡Solo queda 1!|[2,*] ¡Solo quedan :count!",
+    "Ya no hay existencias": "Ya no hay existencias"
 }

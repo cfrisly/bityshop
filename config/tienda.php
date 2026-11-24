@@ -25,6 +25,11 @@ return [
     ],
 
 
+    'existencias' => [
+        // Con menos de estas unidades se muestra el mensaje de urgencia en la tienda
+        'pocas' => (int) env('EXISTENCIAS_POCAS', 2),
+    ],
+
     'comprobante' => [
         // Formas de pago (sin pasarela) que piden subir comprobante en Mi cuenta.
         // Se buscan estas palabras en el nombre de la forma de pago (sin importar tildes ni mayúsculas).

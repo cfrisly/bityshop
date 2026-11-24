@@ -210,7 +210,9 @@
         box-shadow: 0 2px 6px rgba(0,0,0,.06);
         transition: .2s;
     }
-    .pc-buy:hover {
+    .pc-urgente { font-size: 14px; font-weight: 700; color: #c2410c; line-height: 1.3; margin-top: 2px; }
+    .pc-agotado, .pc-agotado:hover { background: #f1f3f5; color: #868e96; border-color: #e9ecef; box-shadow: none; cursor: default; }
+    .pc-buy:not(.pc-agotado):hover {
         border-color: #292942;
         background: #292942;
         color: #fff;
@@ -236,6 +238,8 @@
             [$int, $dec] = $splitPrice($price);
             $freeShip  = $hasFlag($product, 'envio-gratis');
             $fast      = $hasFlag($product, 'entrega-rapida');
+            $agotado   = ! \App\Support\Existencias::hay($product);
+            $pocas     = \App\Support\Existencias::quedanPocas($product);
         @endphp
 
         <div class="pc-card">
@@ -301,6 +305,10 @@
                     </div>
                 @endif
 
+                @if ($pocas)
+                    <div class="pc-urgente">🔥 {{ __('¡Pocas existencias! No te quedes sin el tuyo') }}</div>
+                @endif
+
                 {{-- Etiquetas + botón: siempre alineados abajo --}}
                 <div class="pc-bottom">
 
@@ -316,6 +324,9 @@
                         @endif
                     </div>
 
+                    @if ($agotado)
+                        <span class="pc-buy pc-agotado">{{ __('Agotado') }}</span>
+                    @else
                     <form action="{{ route('cart.add', $product) }}" method="POST">
                         @csrf
                         <button type="submit" class="pc-buy">
@@ -330,6 +341,7 @@
                             {{ __('Comprar') }}
                         </button>
                     </form>
+                    @endif
 
                 </div>
             </div>

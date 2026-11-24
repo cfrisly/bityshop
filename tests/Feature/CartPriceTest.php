@@ -18,7 +18,7 @@ class CartPriceTest extends TestCase
     {
         $product = Product::create([
             'name' => 'Botas de trabajo',
-            'sku' => 'BOTAS-1',
+            'sku' => 'BOTAS-1', 'stock' => 100,
             'state' => ProductState::ACTIVE(),
             'price' => 2210,
         ]);

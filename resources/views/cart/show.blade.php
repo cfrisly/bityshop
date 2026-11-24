@@ -159,8 +159,8 @@
                     @php
                         $buyable = $item->getBuyable();
                         $url = route('product.show', $buyable->masterProduct ? $buyable->masterProduct->slug : $buyable->slug);
-                        $stock = (float) ($buyable->stock ?? 0);
-                        $inStock = $stock >= $item->quantity || (float) ($buyable->backorder ?? 0) > 0;
+                        $falta = $faltantes->get(\App\Support\Existencias::clave($item));
+                        $quedan = \App\Support\Existencias::disponibles($buyable);
                         $antes = (float) ($buyable->original_price ?? 0);
                         $enOferta = $antes > (float) $item->price && (float) $item->price > 0;
                     @endphp
@@ -181,13 +181,16 @@
                             @if($enOferta)
                                 <div class="ct-save">{{ __('Ahorras Q') }}{{ number_format(($antes - $item->price) * $item->quantity, 2) }}</div>
                             @endif
-                            @if($inStock)
+                            @if(!$falta)
                                 <div class="ct-ok">{{ __('Disponible') }}</div>
+                                @if(\App\Support\Existencias::quedanPocas($buyable))
+                                    <div class="ct-warn">🔥 {{ __('¡Pocas existencias! No te quedes sin el tuyo') }}</div>
+                                @endif
                             @else
                                 <div class="ct-warn">
-                                    @if((int) $stock === 1) {{ __('Solo queda 1 unidad') }}
-                                    @elseif($stock > 1) {{ __('Solo quedan :n unidades', ['n' => (int) $stock]) }}
-                                    @else {{ __('Sin existencias por ahora') }}
+                                    @if($falta['disponibles'] === 1) {{ __('Solo queda 1 unidad') }}
+                                    @elseif($falta['disponibles'] > 1) {{ __('Solo quedan :n unidades', ['n' => $falta['disponibles']]) }}
+                                    @else {{ __('Ya no hay existencias') }}
                                     @endif
                                 </div>
                             @endif
@@ -213,7 +216,7 @@
                                             @endif
                                         </button>
                                         <span>{{ $item->quantity }}</span>
-                                        <button type="submit" name="qty" value="{{ $item->quantity + 1 }}" aria-label="{{ __('Agregar uno') }}">
+                                        <button type="submit" name="qty" value="{{ $item->quantity + 1 }}" aria-label="{{ __('Agregar uno') }}" @disabled($quedan !== null && $item->quantity >= $quedan) @style(['opacity: .35' => $quedan !== null && $item->quantity >= $quedan])>
                                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
                                         </button>
                                     </span>
@@ -362,10 +365,15 @@
                 @endif
                 <div class="ct-total"><span>{{ __('Total') }}</span><x-precio :valor="$totalAntesTarjeta - $descuentoTarjeta"/></div>
 
+                @if($faltantes->isNotEmpty())
+                    <div class="alert alert-danger small mb-2">{{ \App\Support\Existencias::mensaje($faltantes) }} {{ __('Ajusta tu carrito para continuar.') }}</div>
+                    <span class="ct-pay" style="background: #e9ecef; color: #868e96 !important; cursor: not-allowed;">{{ __('Proceder al pago') }}</span>
+                @else
                 <a href="{{ route('checkout.show') }}" class="ct-pay">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
                     {{ __('Proceder al pago') }}
                 </a>
+                @endif
                 <a href="{{ route('product.index') }}" class="ct-more">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                     {{ __('Seguir comprando') }}

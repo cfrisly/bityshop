@@ -66,6 +66,9 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Event::listen(\Vanilo\Order\Events\OrderWasCompleted::class, fn ($e) => \App\Support\TarjetasRegalo::alCompletarPedido($e->getOrder()));
         \Illuminate\Support\Facades\Event::listen(\Vanilo\Order\Events\OrderWasCancelled::class, fn ($e) => \App\Support\TarjetasRegalo::alCancelarPedido($e->getOrder()));
 
+        // Existencias: regresan si el pedido se cancela y se vuelven a apartar si se reactiva
+        $this->app->booted(fn () => \App\Support\Existencias::seguirPedidos(\Vanilo\Order\Models\OrderProxy::modelClass()));
+
         // Pedidos: las tarjetas de regalo del carrito conservan su monto y nombre
         $this->app->bind(\Vanilo\Order\Contracts\OrderFactory::class, \App\Factories\OrderFactory::class);
 

@@ -7,10 +7,10 @@
     $price = (float) $product->price;
     $original = (float) ($product->original_price ?? 0);
     $onSale = $original > $price && $price > 0;
-    $stock = (float) ($product->stock ?? 0);
-    $backorder = (float) ($product->backorder ?? 0) > 0;
-    $available = $price > 0 && ($stock > 0 || $backorder);
-    $maxQty = $backorder ? 10 : (int) max(1, min(10, $stock));
+    $disponibles = \App\Support\Existencias::disponibles($product);
+    $available = $disponibles > 0;
+    $maxQty = max(1, min(10, $disponibles));
+    $pocas = \App\Support\Existencias::quedanPocas($product);
     // Los textos por defecto también se traducen; si están vacíos no se muestran
     $traducir = fn ($t) => trim((string) $t) === '' ? '' : __((string) $t);
     $garantia = $traducir(setting(\App\Support\Ajustes::GARANTIA));
@@ -68,6 +68,7 @@
     .pd-brand { color: #0d6efd; font-size: 15px; }
     .pd-ok { color: #198754; font-weight: 700; font-size: 20px; }
     .pd-out { color: #b02a37; font-weight: 700; font-size: 20px; }
+    .pd-urgente { background: #fff4e6; border: 1px solid #ffd8a8; color: #c2410c; font-weight: 700; border-radius: 8px; padding: 6px 10px; margin: 8px 0; font-size: 15px; }
     .pd-price { color: #b12704; font-size: 34px; font-weight: 700; }
     .pd-old { color: #6c757d; text-decoration: line-through; font-size: 18px; }
     .pd-save { background: #e7f6ec; color: #146c43; border-radius: 6px; padding: 2px 8px; font-size: 14px; font-weight: 600; }
@@ -141,6 +142,9 @@
             <hr>
 
             <div class="{{ $available ? 'pd-ok' : 'pd-out' }}">{{ $available ? __('Disponible.') : __('Agotado por ahora.') }}</div>
+            @if($pocas)
+                <div class="pd-urgente">🔥 {{ __('¡Pocas existencias! No te quedes sin el tuyo') }}</div>
+            @endif
             <div class="d-flex align-items-baseline gap-2 flex-wrap mt-1">
                 <span class="text-muted">{{ __('Precio:') }}</span>
                 <x-precio :valor="$price" class="pd-price"/>
@@ -223,6 +227,9 @@
                     <div><span class="pd-old">Q{{ number_format($original, 2) }}</span> <span class="pd-save">-{{ round(($original - $price) / $original * 100) }}%</span></div>
                 @endif
                 <div class="{{ $available ? 'pd-ok' : 'pd-out' }}" style="font-size: 18px;">{{ $available ? __('Disponible.') : __('Agotado por ahora.') }}</div>
+                @if($pocas)
+                    <div class="pd-urgente">🔥 {{ trans_choice('{1} ¡Solo queda 1!|[2,*] ¡Solo quedan :count!', $disponibles) }}</div>
+                @endif
 
                 @if($shipping && $shippingKnown && $shipping['desde'])
                     <div class="pd-ship my-3">

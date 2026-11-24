@@ -666,5 +666,17 @@
     "Código de la tarjeta:": "Card code:",
     "Escríbelo en el carrito, en \"Aplicar tarjeta de regalo\". Saldo: :saldo": "Enter it in the cart, under \"Apply gift card\". Balance: :saldo",
     "Enviada a :nombre": "Sent to :nombre",
-    "El código aparecerá aquí cuando la tarjeta esté activa.": "The code will appear here once the card is active."
+    "El código aparecerá aquí cuando la tarjeta esté activa.": "The code will appear here once the card is active.",
+    "De \":producto\" solo quedan :n.": "Only :n left of \":producto\".",
+    "Ya no hay existencias de \":producto\".": "\":producto\" is out of stock.",
+    "Un producto que ya no existe": "A product that no longer exists",
+    "Quitamos de tu carrito productos que ya no están disponibles.": "We removed products that are no longer available from your cart.",
+    "Ajusta tu carrito para continuar.": "Adjust your cart to continue.",
+    "\":producto\" está agotado por ahora.": "\":producto\" is sold out for now.",
+    "Solo agregamos :n de \":producto\": no hay más existencias.": "We only added :n of \":producto\": there is no more stock.",
+    "Ya tienes en tu carrito todas las existencias de \":producto\".": "You already have all the stock of \":producto\" in your cart.",
+    "¡Pocas existencias! No te quedes sin el tuyo": "Low stock! Don't miss yours",
+    "Agotado": "Sold out",
+    "{1} ¡Solo queda 1!|[2,*] ¡Solo quedan :count!": "{1} Only 1 left!|[2,*] Only :count left!",
+    "Ya no hay existencias": "Out of stock"
 }

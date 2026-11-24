@@ -6,6 +6,7 @@ use App\Http\Middleware\CuponesDeSesion;
 use App\Support\Ajustes;
 use App\Support\Carrito;
 use App\Support\Envio;
+use App\Support\Existencias;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -23,7 +24,12 @@ class CartController extends Controller
     public function add(Product $product, Request $request)
     {
         $qty = max(1, min(99, (int) $request->input('qty', 1)));
-        Cart::addItem($product, $qty);
+        $agregadas = $this->agregar($product, $qty);
+        if ($agregadas === 0 && Existencias::enCarrito($product) === 0) {
+            flash()->error(__('":producto" está agotado por ahora.', ['producto' => $product->getName()]));
+
+            return redirect()->back();
+        }
 
         // Empaque para regalo (se cobra el costo configurado en Admin → Configuración → Tienda)
         if ($request->boolean('regalo') && Ajustes::regaloCosto() !== null) {
@@ -35,9 +41,34 @@ class CartController extends Controller
             return redirect()->route('checkout.show');
         }
 
-        flash()->success(__(':producto se agregó al carrito', ['producto' => $product->name]));
+        $this->avisarAgregado($product, $qty, $agregadas);
 
         return redirect()->route('cart.show');
+    }
+
+    /** Agrega al carrito sin pasar de las existencias. Devuelve cuántas unidades agregó */
+    private function agregar($product, int $qty): int
+    {
+        $disponibles = Existencias::disponibles($product);
+        if ($disponibles !== null) {
+            $qty = max(0, min($qty, $disponibles - Existencias::enCarrito($product)));
+        }
+        if ($qty > 0) {
+            Cart::addItem($product, $qty);
+        }
+
+        return $qty;
+    }
+
+    private function avisarAgregado($product, int $pedidas, int $agregadas): void
+    {
+        if ($agregadas === $pedidas) {
+            flash()->success(__(':producto se agregó al carrito', ['producto' => $product->getName()]));
+        } elseif ($agregadas > 0) {
+            flash()->warning(__('Solo agregamos :n de ":producto": no hay más existencias.', ['n' => $agregadas, 'producto' => $product->getName()]));
+        } else {
+            flash()->warning(__('Ya tienes en tu carrito todas las existencias de ":producto".', ['producto' => $product->getName()]));
+        }
     }
 
     /** Aplica una tarjeta de regalo para pagar (se descuenta al confirmar el pedido) */
@@ -68,8 +99,13 @@ class CartController extends Controller
 
     public function addVariant(MasterProductVariant $masterProductVariant)
     {
-        Cart::addItem($masterProductVariant);
-        flash()->success(__(':producto se agregó al carrito', ['producto' => $masterProductVariant->name]));
+        $agregadas = $this->agregar($masterProductVariant, 1);
+        if ($agregadas === 0 && Existencias::enCarrito($masterProductVariant) === 0) {
+            flash()->error(__('":producto" está agotado por ahora.', ['producto' => $masterProductVariant->getName()]));
+
+            return redirect()->back();
+        }
+        $this->avisarAgregado($masterProductVariant, 1, $agregadas);
 
         return redirect()->route('cart.show');
     }
@@ -102,6 +138,21 @@ class CartController extends Controller
         // Cantidad 0 o negativa: se quita el producto del carrito en lugar de guardar un valor inválido
         if ($qty < 1) {
             return $this->remove($cart_item);
+        }
+        // No más de las existencias (contando el mismo producto en otras líneas del carrito)
+        $producto = $cart_item->product;
+        $disponibles = $producto ? Existencias::disponibles($producto) : 0;
+        if ($disponibles !== null && !\App\Support\TarjetasRegalo::esTarjeta($cart_item)) {
+            $maximo = $disponibles - ($producto ? Existencias::enCarrito($producto) - (int) $cart_item->quantity : 0);
+            if ($maximo < 1) {
+                flash()->error(__('Ya no hay existencias de ":producto".', ['producto' => $producto?->getName()]));
+
+                return redirect()->route('cart.show');
+            }
+            if ($qty > $maximo) {
+                $qty = $maximo;
+                flash()->warning(__('De ":producto" solo quedan :n.', ['producto' => $producto->getName(), 'n' => $disponibles]));
+            }
         }
         $cart_item->quantity = min($qty, 999);
         $cart_item->save();
@@ -178,6 +229,9 @@ class CartController extends Controller
 
     public function show()
     {
+        if (Existencias::quitarBorrados()) {
+            flash()->warning(__('Quitamos de tu carrito productos que ya no están disponibles.'));
+        }
         if ($cambiados = Carrito::actualizarPrecios()) {
             flash()->info(__('Actualizamos el precio de: :productos.', ['productos' => implode(', ', $cambiados)]));
         }
@@ -194,6 +248,7 @@ class CartController extends Controller
         $freeFrom = $best['gratis_desde'] ?? null;
 
         return view('cart.show', [
+            'faltantes' => Existencias::faltantes(),
             'subtotal' => Carrito::subtotal(),
             'discount' => Carrito::descuento(),
             'coupons' => session(CuponesDeSesion::CLAVE, []),

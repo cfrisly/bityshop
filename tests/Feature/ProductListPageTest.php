@@ -17,21 +17,21 @@ class ProductListPageTest extends TestCase
     {
         $productA = Product::create([
             'name'  => 'Audi A4',
-            'sku'   => 'AUD-A4',
+            'sku'   => 'AUD-A4', 'stock' => 100,
             'state' => ProductState::ACTIVE(),
             'price' => 11500
         ]);
 
         $productB = Product::create([
             'name'  => 'BMW M3',
-            'sku'   => 'BMW-F31',
+            'sku'   => 'BMW-F31', 'stock' => 100,
             'state' => ProductState::ACTIVE(),
             'price' => 14500
         ]);
 
         $productC = Product::create([
             'name'  => 'Daewoo Tico',
-            'sku'   => 'DWO-TICO',
+            'sku'   => 'DWO-TICO', 'stock' => 100,
             'state' => ProductState::ACTIVE(),
             'price' => 1500
         ]);
@@ -55,14 +55,14 @@ class ProductListPageTest extends TestCase
     {
        Product::create([
             'name'  => 'Audi A3',
-            'sku'   => 'AUD-A3',
+            'sku'   => 'AUD-A3', 'stock' => 100,
             'state' => ProductState::ACTIVE(),
             'price' => 15500
         ]);
 
         Product::create([
             'name'  => 'BMW x6',
-            'sku'   => 'BMW-F31',
+            'sku'   => 'BMW-F31', 'stock' => 100,
             'price' => 22000
         ]);
 
