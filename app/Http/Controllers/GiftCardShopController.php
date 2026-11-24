@@ -128,7 +128,9 @@ class GiftCardShopController extends Controller
     /** Tarjetas que el cliente compró o que le enviaron a su correo */
     public static function tarjetasDe($user)
     {
-        return GiftCard::where('purchaser_id', $user->id)
+        // Las que se cancelaron sin haberse pagado ya no se muestran (quedan en el historial de Mis pedidos)
+        return GiftCard::where(fn ($q) => $q->where('purchaser_id', $user->id)
+                ->where(fn ($w) => $w->where('status', '!=', GiftCard::CANCELADA)->orWhereNotNull('activated_at')))
             ->orWhere(fn ($q) => $q->where('recipient_email', $user->email)->where('status', GiftCard::ACTIVA))
             ->latest('id')->get();
     }

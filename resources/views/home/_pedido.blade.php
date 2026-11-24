@@ -32,7 +32,7 @@
 
 
                 {{-- Cancelar pedido --}}
-                @if ($order->status->value() === 'pending')
+                @if (\App\Support\Pagos::motivoNoCancela($order) === null)
 
                     <form
                         action="{{ route('orders.cancel', $order->id) }}"

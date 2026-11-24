@@ -131,6 +131,23 @@ class Pagos
         return false;
     }
 
+    /** Por qué el cliente no puede cancelar el pedido (o null si puede) */
+    public static function motivoNoCancela($order): ?string
+    {
+        if ($order->status->value() !== \Vanilo\Order\Models\OrderStatus::PENDING) {
+            return __('Este pedido ya no puede ser cancelado');
+        }
+        // Uno rechazado no cuenta: el pago no se confirmó
+        if (\App\Models\PaymentReceipt::where('order_id', $order->id)->whereIn('status', [\App\Models\PaymentReceipt::EN_REVISION, \App\Models\PaymentReceipt::ACEPTADO])->exists()) {
+            return __('Ya subiste el comprobante de este pedido: no se puede cancelar. Escríbenos si necesitas ayuda.');
+        }
+        if (self::pagosDe($order)->contains(fn ($p) => in_array($p->status->value(), [PaymentStatus::PAID, PaymentStatus::AUTHORIZED, PaymentStatus::ON_HOLD, PaymentStatus::PARTIALLY_PAID], true))) {
+            return __('Este pedido ya tiene un pago: no se puede cancelar. Escríbenos si necesitas ayuda.');
+        }
+
+        return null;
+    }
+
     /** ¿El cliente puede subir comprobante para este pedido ahora? */
     public static function puedeSubirComprobante($order): bool
     {

@@ -710,5 +710,11 @@
     "No hay ninguna cuenta visible.": "There are no visible accounts.",
     "Los clientes que pagan por transferencia ven :numero y el aviso de que todavía no transfieran. Edita una cuenta y activa \"Visible para los clientes\".": "Customers paying by transfer see :numero and a notice not to transfer yet. Edit an account and turn on \"Visible to customers\".",
     "Cuentas para pagar tu tarjeta de regalo": "Accounts to pay for your gift card",
-    "Ya recibimos tu compra. Revísala en Mis pedidos.": "We already received your purchase. Check it in My orders."
+    "Ya recibimos tu compra. Revísala en Mis pedidos.": "We already received your purchase. Check it in My orders.",
+    "Ya subiste el comprobante de este pedido: no se puede cancelar. Escríbenos si necesitas ayuda.": "You already uploaded the receipt for this order: it can't be cancelled. Contact us if you need help.",
+    "Este pedido ya tiene un pago: no se puede cancelar. Escríbenos si necesitas ayuda.": "This order already has a payment: it can't be cancelled. Contact us if you need help.",
+    "La compra de la tarjeta de regalo se canceló. La puedes ver en el historial de Mis pedidos.": "The gift card purchase was cancelled. You can see it in the My orders history.",
+    "¿Cancelar la compra de esta tarjeta de regalo de :monto?": "Cancel the purchase of this :monto gift card?",
+    "Cancelar compra": "Cancel purchase",
+    "Cancelar desde el pedido (incluye otros artículos)": "Cancel from the order (includes other items)"
 }

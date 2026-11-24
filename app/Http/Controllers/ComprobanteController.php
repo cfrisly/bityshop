@@ -7,6 +7,7 @@ use App\Notifications\ComprobanteRecibido;
 use App\Support\Pagos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
@@ -53,18 +54,31 @@ class ComprobanteController extends Controller
         $archivo = $request->file('comprobante');
         $ruta = $archivo->store('comprobantes/' . $order->id, self::DISCO);
 
-        $recibo = PaymentReceipt::create([
-            'order_id' => $order->id,
-            'user_id' => Auth::id(),
-            'path' => $ruta,
-            'original_name' => mb_substr($archivo->getClientOriginalName(), 0, 190),
-            'mime' => $archivo->getMimeType(),
-            'size' => $archivo->getSize(),
-            'reference' => trim($request->input('reference')),
-            'amount' => $request->filled('amount') ? round((float) $request->input('amount'), 2) : null,
-            'note' => $request->input('note'),
-            'status' => PaymentReceipt::EN_REVISION,
-        ]);
+        $recibo = DB::transaction(function () use ($order, $ruta, $archivo, $request) {
+            // Si se canceló mientras se subía el archivo, no se guarda
+            $actual = Auth::user()->orders()->whereKey($order->id)->lockForUpdate()->first();
+            if (!$actual || !Pagos::puedeSubirComprobante($actual)) {
+                return null;
+            }
+
+            return PaymentReceipt::create([
+                'order_id' => $order->id,
+                'user_id' => Auth::id(),
+                'path' => $ruta,
+                'original_name' => mb_substr($archivo->getClientOriginalName(), 0, 190),
+                'mime' => $archivo->getMimeType(),
+                'size' => $archivo->getSize(),
+                'reference' => trim($request->input('reference')),
+                'amount' => $request->filled('amount') ? round((float) $request->input('amount'), 2) : null,
+                'note' => $request->input('note'),
+                'status' => PaymentReceipt::EN_REVISION,
+            ]);
+        });
+        if (!$recibo) {
+            Storage::disk(self::DISCO)->delete($ruta);
+
+            return $volver->with('error', __('Este pedido no necesita comprobante.'));
+        }
 
         self::avisarAdmins($recibo);
 

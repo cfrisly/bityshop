@@ -71,6 +71,19 @@
                             <a href="{{ route('home', ['section' => 'orders']) }}#pedido-{{ $t->order_id }}">{{ __('Siguiente paso: sube tu comprobante') }} →</a>
                         @endif
                     </div>
+                    @php $pedidoTarjeta = \Vanilo\Order\Models\OrderProxy::find($t->order_id); @endphp
+                    @if($pedidoTarjeta && \App\Support\Pagos::motivoNoCancela($pedidoTarjeta) === null)
+                        @if($pedidoTarjeta->items->count() === 1 && (int) $pedidoTarjeta->items->first()->quantity === 1)
+                            <form action="{{ route('orders.cancel', $t->order_id) }}" method="POST" onsubmit="return confirm(@js(__('¿Cancelar la compra de esta tarjeta de regalo de :monto?', ['monto' => 'Q' . number_format($t->initial_amount, 2)])));">
+                                @csrf
+                                <input type="hidden" name="desde" value="tarjetas">
+                                <button class="mtr-copiar">✕ {{ __('Cancelar compra') }}</button>
+                            </form>
+                        @else
+                            {{-- Se compró junto con otros artículos: se cancela el pedido completo --}}
+                            <a class="small" href="{{ route('home', ['section' => 'orders']) }}#pedido-{{ $t->order_id }}">{{ __('Cancelar desde el pedido (incluye otros artículos)') }}</a>
+                        @endif
+                    @endif
                 @endif
             </div>
         @endforeach
@@ -96,7 +109,7 @@
     <script>
     (function () {
         var copiado = {!! json_encode(__('¡Copiado!'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!};
-        document.querySelectorAll('.mtr-copiar').forEach(function (b) {
+        document.querySelectorAll('.mtr-copiar[data-codigo]').forEach(function (b) {
             if (!navigator.clipboard) { b.style.display = 'none'; return; }   // sin permiso del navegador se copia seleccionando
             b.addEventListener('click', function () {
                 var texto = b.textContent;

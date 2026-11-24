@@ -638,6 +638,13 @@
             {{-- ========================================= --}}
             @elseif ($section == 'gift-cards')
 
+                @if (session('success'))
+                    <div class="alert alert-success">{{ session('success') }}</div>
+                @endif
+                @if (session('error'))
+                    <div class="alert alert-danger">{{ session('error') }}</div>
+                @endif
+
                 <div class="card mb-4">
                     <div class="card-header"><h5 class="mb-0">{{ __('Mis tarjetas de regalo') }}</h5></div>
                     <div class="card-body">
