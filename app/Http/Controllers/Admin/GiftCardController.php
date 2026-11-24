@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * Emitir: cualquier usuario con "create gift cards" (rol admin). La tarjeta queda
  * PENDIENTE DE AUTORIZACIÓN y no se puede usar.
  * Autorizar / rechazar: solo con el permiso "approve gift cards", y nunca quien la
- * emitió, la compró o la recibe (tampoco el superusuario). Al autorizarla se activa y se envía por correo.
+ * emitió o la compró (tampoco el superusuario). Al autorizarla se activa y se envía por correo.
  */
 class GiftCardController extends Controller
 {

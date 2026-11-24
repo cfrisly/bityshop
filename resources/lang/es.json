@@ -1596,9 +1596,8 @@
     "No aplica": "No aplica",
     "La tarjeta quedará PENDIENTE DE AUTORIZACIÓN y no se podrá usar hasta que otra persona autorizada (gerente, administrador o superusuario) la autorice. Quien la emite no puede autorizarla, ni emitirla para sí mismo.": "La tarjeta quedará PENDIENTE DE AUTORIZACIÓN y no se podrá usar hasta que otra persona autorizada (gerente, administrador o superusuario) la autorice. Quien la emite no puede autorizarla, ni emitirla para sí mismo.",
     "No puedes autorizar una tarjeta que tú mismo compraste. Otra persona autorizada la tiene que autorizar.": "No puedes autorizar una tarjeta que tú mismo compraste. Otra persona autorizada la tiene que autorizar.",
-    "No puedes autorizar una tarjeta que es para ti. Otra persona autorizada la tiene que autorizar.": "No puedes autorizar una tarjeta que es para ti. Otra persona autorizada la tiene que autorizar.",
     "No puedes emitir una tarjeta para ti mismo. Asígnala a otro usuario.": "No puedes emitir una tarjeta para ti mismo. Asígnala a otro usuario.",
-    "Compra del pedido :numero: el pago lo confirmó quien la compró o la recibe.": "Compra del pedido :numero: el pago lo confirmó quien la compró o la recibe.",
-    "La tarjeta :codigo quedó pendiente de autorización: la compraste tú o es para ti, así que la tiene que autorizar otra persona.": "La tarjeta :codigo quedó pendiente de autorización: la compraste tú o es para ti, así que la tiene que autorizar otra persona.",
-    "Elige un usuario registrado (escribe su nombre o correo) o escribe el correo de otra persona.": "Elige un usuario registrado (escribe su nombre o correo) o escribe el correo de otra persona."
+    "Elige un usuario registrado (escribe su nombre o correo) o escribe el correo de otra persona.": "Elige un usuario registrado (escribe su nombre o correo) o escribe el correo de otra persona.",
+    "Compra del pedido :numero: el pago lo confirmó quien la compró.": "Compra del pedido :numero: el pago lo confirmó quien la compró.",
+    "La tarjeta :codigo quedó pendiente de autorización: la compraste tú, así que la tiene que autorizar otra persona.": "La tarjeta :codigo quedó pendiente de autorización: la compraste tú, así que la tiene que autorizar otra persona."
 }

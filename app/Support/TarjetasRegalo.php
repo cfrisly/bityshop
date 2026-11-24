@@ -249,15 +249,15 @@ class TarjetasRegalo
         $esPersonal = $quien && $quien->can('edit orders');
 
         foreach (GiftCard::where('order_id', $order->id)->where('status', GiftCard::PENDIENTE_PAGO)->get() as $card) {
-            // Quien la compró o la recibe no puede confirmar el pago y activársela: la autoriza otra persona
+            // Quien la compró no puede confirmar el pago y activársela: la autoriza otra persona
             if ($esPersonal && $card->conflictoCon($quien)) {
                 $card->update([
                     'status' => GiftCard::PENDIENTE_AUTORIZACION,
                     'issued_by' => $quien->id,
-                    'issue_reason' => __('Compra del pedido :numero: el pago lo confirmó quien la compró o la recibe.', ['numero' => $order->number]),
+                    'issue_reason' => __('Compra del pedido :numero: el pago lo confirmó quien la compró.', ['numero' => $order->number]),
                 ]);
                 self::avisarAutorizadores($card);
-                flash()->warning(__('La tarjeta :codigo quedó pendiente de autorización: la compraste tú o es para ti, así que la tiene que autorizar otra persona.', ['codigo' => $card->codigoOculto()]));
+                flash()->warning(__('La tarjeta :codigo quedó pendiente de autorización: la compraste tú, así que la tiene que autorizar otra persona.', ['codigo' => $card->codigoOculto()]));
                 continue;
             }
             $card->activar(auth()->id(), __('Pago del pedido :numero confirmado', ['numero' => $order->number]));
@@ -277,7 +277,7 @@ class TarjetasRegalo
         }
     }
 
-    /** Aviso por correo a quienes la pueden autorizar (no a quien la emitió, la compró o la recibe) */
+    /** Aviso por correo a quienes la pueden autorizar (no a quien la emitió o la compró) */
     public static function avisarAutorizadores(GiftCard $card): void
     {
         $personas = \App\User::all()->filter(fn ($u) => $u->is_active

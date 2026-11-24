@@ -151,8 +151,8 @@ class GiftCard extends Model
 
     /**
      * Por qué esta persona no puede autorizar la tarjeta (o null si puede): nadie se
-     * autoriza a sí mismo, ni siquiera el superusuario. Aplica a quien la emitió,
-     * a quien la compró y a quien la recibe.
+     * autoriza a sí mismo, ni siquiera el superusuario. Aplica a quien la emitió y a
+     * quien la compró. Quien la recibe sí puede: ya hay dos personas distintas.
      */
     public function conflictoCon($user): ?string
     {
@@ -161,9 +161,6 @@ class GiftCard extends Model
         }
         if ($this->purchaser_id !== null && (int) $this->purchaser_id === (int) $user->id) {
             return __('No puedes autorizar una tarjeta que tú mismo compraste. Otra persona autorizada la tiene que autorizar.');
-        }
-        if (self::mismoCorreo($this->recipient_email, $user->email)) {
-            return __('No puedes autorizar una tarjeta que es para ti. Otra persona autorizada la tiene que autorizar.');
         }
 
         return null;

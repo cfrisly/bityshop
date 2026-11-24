@@ -19,7 +19,7 @@ use Tests\TestCase;
 use Vanilo\Order\Models\OrderProxy;
 use Vanilo\Payment\Models\PaymentMethod;
 
-/** Nadie puede autorizarse una tarjeta: ni quien la emite, ni quien la compra, ni quien la recibe */
+/** Nadie puede autorizarse una tarjeta: ni quien la emite ni quien la compra. Basta con dos personas distintas */
 class GiftCardApprovalTest extends TestCase
 {
     use RefreshDatabase;
@@ -92,20 +92,21 @@ class GiftCardApprovalTest extends TestCase
     }
 
     #[Test]
-    public function quien_recibe_la_tarjeta_tampoco_la_puede_autorizar()
+    public function dos_superusuarios_se_autorizan_entre_si_sin_una_tercera_persona()
     {
-        $emisor = $this->usuario('emisor@example.com', Superusuario::ROL);
-        $recibe = $this->usuario('recibe@example.com', Superusuario::ROL);
-        $tercero = $this->usuario('tercero@example.com', 'gerente');
-        $this->emitir($emisor, 'Recibe@example.com')->assertRedirect();
-        $card = GiftCard::firstOrFail();
+        $frisly = $this->usuario('frisly@example.com', Superusuario::ROL);
+        $super = $this->usuario('super@example.com', Superusuario::ROL);
 
-        $this->actingAs($recibe)->post(route('tienda.admin.gift-card.approve', $card))->assertForbidden();
-        Notification::assertNotSentTo($recibe, TarjetaPendienteAutorizacion::class);
-        Notification::assertSentTo($tercero, TarjetaPendienteAutorizacion::class);
+        foreach ([[$frisly, $super], [$super, $frisly]] as [$emite, $recibe]) {
+            $this->emitir($emite, $recibe->email)->assertRedirect();
+            $card = GiftCard::latest('id')->firstOrFail();
+            Notification::assertSentTo($recibe, TarjetaPendienteAutorizacion::class);
 
-        $this->actingAs($tercero)->post(route('tienda.admin.gift-card.approve', $card))->assertRedirect();
-        $this->assertTrue($card->fresh()->sePuedeUsar());
+            $this->actingAs($emite)->post(route('tienda.admin.gift-card.approve', $card))->assertForbidden();
+            $this->actingAs($recibe)->post(route('tienda.admin.gift-card.approve', $card))->assertRedirect();
+            $this->assertTrue($card->fresh()->sePuedeUsar());
+            $this->assertSame($recibe->id, (int) $card->fresh()->approved_by);
+        }
     }
 
     #[Test]
@@ -144,13 +145,13 @@ class GiftCardApprovalTest extends TestCase
     }
 
     #[Test]
-    public function quien_recibe_una_tarjeta_comprada_no_la_activa_confirmando_el_pago()
+    public function quien_recibe_una_tarjeta_que_compro_otra_persona_puede_confirmar_el_pago()
     {
         $cliente = $this->usuario('cliente@example.com');
         $super = $this->usuario('super@example.com', Superusuario::ROL);
         $card = $this->comprar($cliente, 'super@example.com');
         $this->actingAs($super)->put(route('vanilo.admin.order.update', $card->order_id), ['status' => 'completed']);
-        $this->assertSame(GiftCard::PENDIENTE_AUTORIZACION, $card->fresh()->status);
+        $this->assertTrue($card->fresh()->sePuedeUsar());
     }
 
     #[Test]
