@@ -53,7 +53,7 @@ class GiftCardApprovalTest extends TestCase
     private function comprar(User $quien, string $para = '')
     {
         $pago = PaymentMethod::create(['name' => 'Transferencia', 'gateway' => 'null', 'is_enabled' => true]);
-        $this->actingAs($quien)->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 250, 'recipient_email' => $para, 'paymentMethod' => $pago->id])->assertOk();
+        $this->actingAs($quien)->followingRedirects()->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 250, 'recipient_email' => $para, 'paymentMethod' => $pago->id])->assertOk();
 
         return GiftCard::firstOrFail();
     }

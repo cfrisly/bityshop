@@ -146,7 +146,7 @@ class GiftCardDiscountTest extends TestCase
 
         $this->producto(200);
         $this->tarjeta();
-        $this->post(route('checkout.submit'), [
+        $this->followingRedirects()->post(route('checkout.submit'), [
             'billpayer' => ['firstname' => 'Ana', 'lastname' => 'Pérez', 'email' => 'ana@example.com', 'address' => ['address' => '5a calle', 'city' => 'Guatemala', 'country_id' => 'GT', 'province_id' => $depto]],
             'ship_to_billing_address' => 1,
             'shipping_method_id' => $envio->id,

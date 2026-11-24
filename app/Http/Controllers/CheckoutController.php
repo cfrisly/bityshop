@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Middleware\CuponesDeSesion;
 use App\Http\Requests\CheckoutRequest;
 use App\Support\Carrito;
+use App\Support\Compra;
 use App\Support\Envio;
 use App\Support\Existencias;
 use App\Exceptions\SinExistencias;
@@ -69,6 +70,16 @@ class CheckoutController extends Controller
 
     public function submit(CheckoutRequest $request, OrderFactory $orderFactory)
     {
+        return Compra::unaVez($request, fn () => $this->comprar($request, $orderFactory));
+    }
+
+    /** Crea el pedido. Devuelve la dirección de la página de gracias, o una respuesta si no se pudo comprar */
+    private function comprar(CheckoutRequest $request, OrderFactory $orderFactory)
+    {
+        // Sin productos no hay nada que comprar (por ejemplo, si se reenvía una compra ya hecha)
+        if (\Vanilo\Cart\Facades\Cart::isEmpty()) {
+            return redirect()->route('cart.show');
+        }
         if ($respuesta = $this->sinExistencias()) {
             return $respuesta;
         }
@@ -145,11 +156,7 @@ class CheckoutController extends Controller
         // Correo "Recibimos tu pedido" con el total y las instrucciones de pago
         \App\Support\Pagos::enviarConfirmacion($order, $paymentMethod);
 
-        return view('checkout.thankyou', [
-            'order' => $order,
-            'paymentRequest' => $paymentRequest,
-            'paymentMethod' => $paymentMethod,
-        ]);
+        return Compra::gracias($order, $paymentMethod, $paymentRequest, 'checkout.thankyou');
     }
 
     private function sinExistencias()

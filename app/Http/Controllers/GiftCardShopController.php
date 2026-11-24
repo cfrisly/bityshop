@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\GiftCard;
 use App\Support\Ajustes;
+use App\Support\Compra;
 use App\Support\TarjetasRegalo;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -58,25 +59,21 @@ class GiftCardShopController extends Controller
         }
         $data = $this->validar($request, true);
 
-        $monto = $data['monto'];
-        $paymentMethod = PaymentMethod::find($data['paymentMethod']);
-        $order = TarjetasRegalo::crearCompra($request->user(), $monto, $data, $paymentMethod);
+        return Compra::unaVez($request, function () use ($request, $data) {
+            $paymentMethod = PaymentMethod::find($data['paymentMethod']);
+            $order = TarjetasRegalo::crearCompra($request->user(), $data['monto'], $data, $paymentMethod);
 
-        $payment = PaymentFactory::createFromPayable($order, $paymentMethod);
-        PaymentHistory::begin($payment);
-        $paymentRequest = $paymentMethod->getGateway()->createPaymentRequest($payment);
-        if ($paymentRequest->getRemoteId()) {
-            $payment->update(['remote_id' => $paymentRequest->getRemoteId()]);
-        }
+            $payment = PaymentFactory::createFromPayable($order, $paymentMethod);
+            PaymentHistory::begin($payment);
+            $paymentRequest = $paymentMethod->getGateway()->createPaymentRequest($payment);
+            if ($paymentRequest->getRemoteId()) {
+                $payment->update(['remote_id' => $paymentRequest->getRemoteId()]);
+            }
 
-        \App\Support\Pagos::enviarConfirmacion($order, $paymentMethod);
+            \App\Support\Pagos::enviarConfirmacion($order, $paymentMethod);
 
-        return view('tarjetas-regalo.gracias', [
-            'order' => $order,
-            'paymentRequest' => $paymentRequest,
-            'paymentMethod' => $paymentMethod,
-            'tarjeta' => GiftCard::where('order_id', $order->id)->first(),
-        ]);
+            return Compra::gracias($order, $paymentMethod, $paymentRequest, 'tarjetas-regalo.gracias');
+        });
     }
 
     /** Monto, destinatario y (si se compra ahora) forma de pago */

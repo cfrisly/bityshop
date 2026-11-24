@@ -99,7 +99,7 @@ class GiftCardCartTest extends TestCase
         $departamento = \DB::table('provinces')->where('country_id', 'GT')->value('id')
             ?? \DB::table('provinces')->insertGetId(['country_id' => 'GT', 'type' => 'department', 'code' => 'GU', 'name' => 'Guatemala']);
 
-        $this->actingAs($this->cliente)->post(route('checkout.submit'), [
+        $this->actingAs($this->cliente)->followingRedirects()->post(route('checkout.submit'), [
             'billpayer' => ['firstname' => 'Ana', 'lastname' => 'Pérez', 'email' => 'ana@example.com', 'address' => ['address' => '5a calle 1-23', 'city' => 'Guatemala', 'country_id' => 'GT', 'province_id' => $departamento]],
             'ship_to_billing_address' => 1,
             'paymentMethod' => $this->transferencia->id,

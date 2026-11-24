@@ -86,7 +86,7 @@ class GiftCardPaymentMethodTest extends TestCase
         $this->pagar($this->contraEntrega)->assertSessionHasErrors('paymentMethod');
         $this->assertSame(0, OrderProxy::count());
 
-        $this->pagar($this->transferencia)->assertOk();
+        $this->pagar($this->transferencia)->assertRedirectContains('/gracias/');
         $this->assertSame(1, GiftCard::count());
     }
 
@@ -95,7 +95,7 @@ class GiftCardPaymentMethodTest extends TestCase
     {
         $this->producto();
         $this->get(route('checkout.show'))->assertOk()->assertSee('Pago Contra Entrega')->assertDontSee('no se pueden pagar contra entrega');
-        $this->pagar($this->contraEntrega)->assertOk();
+        $this->pagar($this->contraEntrega)->assertRedirectContains('/gracias/');
         $this->assertSame(1, OrderProxy::count());
     }
 }

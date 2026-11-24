@@ -53,8 +53,9 @@
     @endif
 
     <div class="d-flex flex-wrap gap-2 align-items-center mt-4">
-        <form method="POST" action="{{ route('gift-cards.buy') }}">
+        <form method="POST" action="{{ route('gift-cards.buy') }}" onsubmit="var f = this; if (f.dataset.enviado) { return false; } f.dataset.enviado = '1';" data-una-vez>
             @csrf
+            {!! \App\Support\Compra::campo() !!}
             {!! $camposOcultos() !!}
             <input type="hidden" name="confirmado" value="1">
             <button class="btn btn-lg fw-bold px-4" style="background:#ffd43b; color:#292942; border-radius:999px;">{{ __('Confirmar compra') }}</button>
@@ -67,4 +68,7 @@
         <a href="{{ route('gift-cards.index') }}" onclick="if (history.length > 1) { history.back(); return false; }" class="btn btn-link">{{ __('Cambiar datos') }}</a>
     </div>
 </div>
+<script>
+    window.addEventListener('pageshow', function () { document.querySelectorAll('[data-una-vez]').forEach(function (f) { delete f.dataset.enviado; }); });
+</script>
 @endsection

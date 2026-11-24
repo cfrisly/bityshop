@@ -709,5 +709,6 @@
     "Todavía no transfieras: el número aparecerá en Mi cuenta → Mis pedidos.": "Don't transfer yet: the number will appear in My account → My orders.",
     "No hay ninguna cuenta visible.": "There are no visible accounts.",
     "Los clientes que pagan por transferencia ven :numero y el aviso de que todavía no transfieran. Edita una cuenta y activa \"Visible para los clientes\".": "Customers paying by transfer see :numero and a notice not to transfer yet. Edit an account and turn on \"Visible to customers\".",
-    "Cuentas para pagar tu tarjeta de regalo": "Accounts to pay for your gift card"
+    "Cuentas para pagar tu tarjeta de regalo": "Accounts to pay for your gift card",
+    "Ya recibimos tu compra. Revísala en Mis pedidos.": "We already received your purchase. Check it in My orders."
 }

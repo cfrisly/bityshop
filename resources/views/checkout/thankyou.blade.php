@@ -17,11 +17,11 @@
 
         <h3>{{ __('Payment') }}</h3>
 
-        {!! $paymentRequest->getHtmlSnippet(); !!}
+        {!! $pagoHtml !!}
 
         @include('checkout._instrucciones_pago', ['paymentMethod' => $paymentMethod ?? null])
 
-        @unless($paymentRequest->willRedirect())
+        @unless($redirige)
             @include('checkout._final_success_text')
         @endunless
 

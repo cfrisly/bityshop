@@ -57,7 +57,7 @@ class GiftCardPartialTest extends TestCase
         }
         $depto = DB::table('provinces')->where('country_id', 'GT')->value('id')
             ?? DB::table('provinces')->insertGetId(['country_id' => 'GT', 'type' => 'department', 'code' => 'GU', 'name' => 'Guatemala']);
-        $this->post(route('checkout.submit'), [
+        $this->followingRedirects()->post(route('checkout.submit'), [
             'billpayer' => ['firstname' => 'Ana', 'lastname' => 'Pérez', 'email' => 'ana@example.com', 'address' => ['address' => '5a calle', 'city' => 'Guatemala', 'country_id' => 'GT', 'province_id' => $depto]],
             'ship_to_billing_address' => 1,
             'paymentMethod' => PaymentMethod::create(['name' => 'Pago contra entrega', 'gateway' => 'null', 'is_enabled' => true])->id,

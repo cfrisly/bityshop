@@ -85,7 +85,7 @@ class StockTest extends TestCase
         $p = $this->producto(5);
         $this->post(route('cart.add', $p), ['qty' => 2])->assertRedirect(route('cart.show'));
         $this->assertSame(5.0, $this->stock($p)); // estar en el carrito no aparta
-        $this->pagar()->assertOk();
+        $this->pagar()->assertRedirectContains('/gracias/');
         $this->assertSame(3.0, $this->stock($p));
     }
 
@@ -134,7 +134,7 @@ class StockTest extends TestCase
         $this->assertSame(0, OrderProxy::count());
 
         $this->post(route('cart.update', Cart::getItems()->first()), ['qty' => 1]);
-        $this->pagar()->assertOk();
+        $this->pagar()->assertRedirectContains('/gracias/');
         $this->assertSame(0.0, $this->stock($p));
     }
 
@@ -155,7 +155,7 @@ class StockTest extends TestCase
         $this->actingAs($cliente);
         $p = $this->producto(1);
         $this->post(route('cart.add', $p));
-        $this->pagar()->assertOk();
+        $this->pagar()->assertRedirectContains('/gracias/');
         $this->assertSame(0.0, $this->stock($p));
 
         $order = OrderProxy::firstOrFail();
@@ -171,7 +171,7 @@ class StockTest extends TestCase
     {
         $p = $this->producto(1);
         $this->post(route('cart.add', $p));
-        $this->pagar()->assertOk();
+        $this->pagar()->assertRedirectContains('/gracias/');
         $order = OrderProxy::firstOrFail();
 
         $this->actingAs($this->usuario('super@example.com', Superusuario::ROL));
@@ -196,7 +196,7 @@ class StockTest extends TestCase
     {
         $p = $this->producto(1);
         $this->post(route('cart.add', $p));
-        $this->pagar()->assertOk();
+        $this->pagar()->assertRedirectContains('/gracias/');
         OrderProxy::firstOrFail()->delete();
         $this->assertSame(1.0, $this->stock($p));
     }
@@ -221,7 +221,7 @@ class StockTest extends TestCase
         $conDos = $this->producto(1, ['backorder' => 2]);
         $this->post(route('cart.add', $conDos), ['qty' => 9]);
         $this->assertEquals(3, Cart::getItems()->sum('quantity'));
-        $this->pagar()->assertOk();
+        $this->pagar()->assertRedirectContains('/gracias/');
         $this->assertSame(-2.0, $this->stock($conDos));
         $this->post(route('cart.add', $conDos));
         $this->assertTrue(Cart::isEmpty());
@@ -291,7 +291,7 @@ class StockTest extends TestCase
         $this->pago->update(['name' => 'Transferencia']);
         $this->post(route('gift-cards.cart'), ['monto' => 100]);
         $this->get(route('cart.show'))->assertOk()->assertSee(route('checkout.show'));
-        $this->pagar()->assertOk();
+        $this->pagar()->assertRedirectContains('/gracias/');
         $this->assertSame(1, OrderProxy::count());
     }
 }

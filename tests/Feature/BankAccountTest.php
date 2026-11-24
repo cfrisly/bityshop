@@ -89,7 +89,7 @@ class BankAccountTest extends TestCase
 
         $cliente = $this->usuario('cliente@example.com');
         $pago = PaymentMethod::create(['name' => 'Transferencia Bancaria', 'gateway' => 'null', 'is_enabled' => true]);
-        $this->actingAs($cliente)->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 250, 'paymentMethod' => $pago->id])
+        $this->actingAs($cliente)->followingRedirects()->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 250, 'paymentMethod' => $pago->id])
             ->assertOk()->assertSee('111-111111-1')->assertSee('222-222222-2')->assertDontSee('333-333333-3');
 
         $this->actingAs($cliente)->get(route('home', ['section' => 'orders']))
@@ -145,7 +145,7 @@ class BankAccountTest extends TestCase
 
         $ve($this->get(route('gift-cards.index')));                                    // al elegir transferencia
         $ve($this->post(route('gift-cards.review'), $datos));                           // confirmar
-        $ve($this->post(route('gift-cards.buy'), $datos + ['confirmado' => 1]));        // gracias
+        $ve($this->followingRedirects()->post(route('gift-cards.buy'), $datos + ['confirmado' => 1]));        // gracias
         $ve($this->get(route('home', ['section' => 'orders'])));                        // Mis pedidos
         $this->get(route('home', ['section' => 'gift-cards']))->assertSee('Cuentas para pagar tu tarjeta de regalo')->assertSee('XXXX-XXXXXX-X');
 

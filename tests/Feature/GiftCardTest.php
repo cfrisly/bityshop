@@ -42,7 +42,7 @@ class GiftCardTest extends TestCase
         $cliente = $this->usuario('cliente@example.com');
         $pago = $this->formaDePago();
 
-        $this->actingAs($cliente)->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 250, 'recipient_email' => 'luis@example.com', 'paymentMethod' => $pago->id])->assertOk();
+        $this->actingAs($cliente)->followingRedirects()->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 250, 'recipient_email' => 'luis@example.com', 'paymentMethod' => $pago->id])->assertOk();
 
         $card = GiftCard::firstOrFail();
         $this->assertSame(GiftCard::PENDIENTE_PAGO, $card->status);

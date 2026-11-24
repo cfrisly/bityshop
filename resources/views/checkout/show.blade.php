@@ -29,8 +29,9 @@
                         @endunless
 
                         @if ($checkout)
-                            <form x-data="checkout" action="{{ route('checkout.submit') }}" method="post">
+                            <form x-data="checkout" action="{{ route('checkout.submit') }}" method="post" onsubmit="var f = this; if (f.dataset.enviado) { return false; } f.dataset.enviado = '1';" data-una-vez>
                                 {{ csrf_field() }}
+                                {!! \App\Support\Compra::campo() !!}
 
                                 @include('checkout._billpayer', ['billpayer' => $checkout->getBillPayer()])
 
@@ -90,6 +91,9 @@
             </div>
         </div>
     </div>
+<script>
+    window.addEventListener('pageshow', function () { document.querySelectorAll('[data-una-vez]').forEach(function (f) { delete f.dataset.enviado; }); });
+</script>
 @endsection
 
 @push('alpine')

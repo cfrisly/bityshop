@@ -118,8 +118,8 @@ class HomeOrdersTest extends TestCase
     public function mis_pedidos_muestra_el_codigo_de_la_tarjeta_solo_si_es_para_quien_la_compro_y_esta_activa()
     {
         $pago = \Vanilo\Payment\Models\PaymentMethod::create(['name' => 'Transferencia', 'gateway' => 'null', 'is_enabled' => true]);
-        $this->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 250, 'paymentMethod' => $pago->id])->assertOk();
-        $this->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 100, 'recipient_name' => 'Luis', 'recipient_email' => 'luis@example.com', 'paymentMethod' => $pago->id])->assertOk();
+        $this->followingRedirects()->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 250, 'paymentMethod' => $pago->id])->assertOk();
+        $this->followingRedirects()->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 100, 'recipient_name' => 'Luis', 'recipient_email' => 'luis@example.com', 'paymentMethod' => $pago->id])->assertOk();
         [$mia, $deLuis] = \App\Models\GiftCard::orderBy('id')->get()->all();
 
         $this->get(route('home'))->assertOk()->assertSee('El código aparecerá aquí')

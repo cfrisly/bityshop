@@ -14,7 +14,7 @@
         <br>{{ __('La tarjeta de regalo de :monto para :nombre se activará cuando confirmemos tu pago, y la enviaremos por correo con su código.', ['monto' => 'Q' . number_format($tarjeta->initial_amount, 2), 'nombre' => $tarjeta->recipient_name ?: $tarjeta->recipient_email]) }}
     </div>
     <h3>{{ __('Payment') }}</h3>
-    {!! $paymentRequest->getHtmlSnippet(); !!}
+    {!! $pagoHtml !!}
     @include('checkout._instrucciones_pago', ['paymentMethod' => $paymentMethod ?? null])
     <p class="mt-4">
         <a href="{{ route('home', ['section' => 'gift-cards']) }}" class="btn btn-outline-secondary">{{ __('Ver mis tarjetas de regalo') }}</a>
