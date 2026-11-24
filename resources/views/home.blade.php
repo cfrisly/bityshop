@@ -639,15 +639,15 @@
             @elseif ($section == 'gift-cards')
 
                 <div class="card mb-4">
-                    <div class="card-header"><h5 class="mb-0">🎁 {{ __('Comprar una tarjeta de regalo') }}</h5></div>
-                    <div class="card-body">
-                        @include('tarjetas-regalo._comprar', $giftCardForm)
-                    </div>
-                </div>
-                <div class="card">
                     <div class="card-header"><h5 class="mb-0">{{ __('Mis tarjetas de regalo') }}</h5></div>
                     <div class="card-body">
                         @include('tarjetas-regalo._lista', ['tarjetas' => $giftCards])
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-header"><h5 class="mb-0">🎁 {{ __('Comprar una tarjeta de regalo') }}</h5></div>
+                    <div class="card-body">
+                        @include('tarjetas-regalo._comprar', $giftCardForm)
                     </div>
                 </div>
 

@@ -107,10 +107,15 @@
                         {{ $item->name }}
                     </h6>
 
+                    @if ($item->product?->sku === \App\Support\TarjetasRegalo::SKU)
+                        @include('home._codigo_tarjeta', ['tarjetasDelArticulo' => $tarjetasPedido->get($order->id, collect())
+                            ->filter(fn ($t) => $t->order_item_id === null || (int) $t->order_item_id === (int) $item->id)])
+                    @else
                     <small class="text-muted">
                         {{ __('Código:') }}
                         {{ $item->product->sku ?? 'Sin codigo' }}
                     </small>
+                    @endif
 
                     <br>
 

@@ -1607,5 +1607,9 @@
     "Ver historial": "Ver historial",
     "Historial de pedidos": "Historial de pedidos",
     "Volver a Mis pedidos": "Volver a Mis pedidos",
-    "El pedido fue cancelado correctamente. Lo puedes ver en el historial.": "El pedido fue cancelado correctamente. Lo puedes ver en el historial."
+    "El pedido fue cancelado correctamente. Lo puedes ver en el historial.": "El pedido fue cancelado correctamente. Lo puedes ver en el historial.",
+    "Código de la tarjeta:": "Código de la tarjeta:",
+    "Escríbelo en el carrito, en \"Aplicar tarjeta de regalo\". Saldo: :saldo": "Escríbelo en el carrito, en \"Aplicar tarjeta de regalo\". Saldo: :saldo",
+    "Enviada a :nombre": "Enviada a :nombre",
+    "El código aparecerá aquí cuando la tarjeta esté activa.": "El código aparecerá aquí cuando la tarjeta esté activa."
 }

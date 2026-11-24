@@ -662,5 +662,9 @@
     "Ver historial": "View history",
     "Historial de pedidos": "Order history",
     "Volver a Mis pedidos": "Back to My orders",
-    "El pedido fue cancelado correctamente. Lo puedes ver en el historial.": "The order was cancelled. You can see it in your history."
+    "El pedido fue cancelado correctamente. Lo puedes ver en el historial.": "The order was cancelled. You can see it in your history.",
+    "Código de la tarjeta:": "Card code:",
+    "Escríbelo en el carrito, en \"Aplicar tarjeta de regalo\". Saldo: :saldo": "Enter it in the cart, under \"Apply gift card\". Balance: :saldo",
+    "Enviada a :nombre": "Sent to :nombre",
+    "El código aparecerá aquí cuando la tarjeta esté activa.": "The code will appear here once the card is active."
 }

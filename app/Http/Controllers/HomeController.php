@@ -65,6 +65,7 @@ class HomeController extends Controller
             'favorites' => $user->favoriteProducts()->orderBy('favorites.created_at', 'desc')->get(),
             'giftCards' => GiftCardShopController::tarjetasDe($user),
             'comprobantes' => \App\Models\PaymentReceipt::whereIn('order_id', $visibles->pluck('id'))->latest('id')->get()->groupBy('order_id'),
+            'tarjetasPedido' => \App\Models\GiftCard::whereIn('order_id', $visibles->pluck('id'))->get()->groupBy('order_id'),
             'giftCardForm' => app(GiftCardShopController::class)->datosCompra(),
         ]);
     }
