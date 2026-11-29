@@ -755,5 +755,10 @@
     "No se puede usar en esta compra: tu saldo queda guardado.": "It can't be used for this purchase: your balance stays on the card.",
     "Pago en revisión": "Payment under review",
     "Recibimos tu comprobante. Te avisaremos cuando confirmemos el pago.": "We got your receipt. We'll let you know when we confirm the payment.",
-    "Sube otro comprobante": "Upload another receipt"
+    "Sube otro comprobante": "Upload another receipt",
+    "Ya usaste el cupón :codigo las veces permitidas.": "You've already used coupon :codigo as many times as allowed.",
+    "El cupón :codigo se agotó mientras comprabas. Lo quitamos de tu carrito.": "Coupon :codigo ran out while you were buying. We removed it from your cart.",
+    "La promoción :nombre se agotó mientras comprabas.": "The :nombre promotion ran out while you were buying.",
+    "Lo quitamos de tu carrito.": "We removed it from your cart.",
+    "Una promoción de tu carrito ya no está disponible. Revisa tu total antes de pagar.": "A promotion in your cart is no longer available. Check your total before paying."
 }

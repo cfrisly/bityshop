@@ -70,6 +70,19 @@ class Carrito
         return round((float) Cart::total() - $ajustes - self::subtotal(), 2);
     }
 
+    /** Descuento leyendo otra vez los ajustes de la base (en memoria pueden estar viejos) */
+    public static function descuentoActual(): float
+    {
+        if (Cart::isEmpty()) {
+            return 0.0;
+        }
+        $carrito = Cart::model();
+        $carrito->load(['items', 'adjustmentsRelation']);
+        $carrito->getItems()->each->load('adjustmentsRelation');
+
+        return self::descuento();
+    }
+
     /** ¿El cliente pidió empaque para regalo? (y la opción sigue activa en el admin) */
     public static function regalo(): bool
     {

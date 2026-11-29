@@ -1700,5 +1700,10 @@
     "No se puede usar en esta compra: tu saldo queda guardado.": "No se puede usar en esta compra: tu saldo queda guardado.",
     "Pago en revisión": "Pago en revisión",
     "Recibimos tu comprobante. Te avisaremos cuando confirmemos el pago.": "Recibimos tu comprobante. Te avisaremos cuando confirmemos el pago.",
-    "Sube otro comprobante": "Sube otro comprobante"
+    "Sube otro comprobante": "Sube otro comprobante",
+    "Ya usaste el cupón :codigo las veces permitidas.": "Ya usaste el cupón :codigo las veces permitidas.",
+    "El cupón :codigo se agotó mientras comprabas. Lo quitamos de tu carrito.": "El cupón :codigo se agotó mientras comprabas. Lo quitamos de tu carrito.",
+    "La promoción :nombre se agotó mientras comprabas.": "La promoción :nombre se agotó mientras comprabas.",
+    "Lo quitamos de tu carrito.": "Lo quitamos de tu carrito.",
+    "Una promoción de tu carrito ya no está disponible. Revisa tu total antes de pagar.": "Una promoción de tu carrito ya no está disponible. Revisa tu total antes de pagar."
 }

@@ -203,11 +203,18 @@ class CartController extends Controller
     /** Aplica un cupón creado en el admin (Promociones) */
     public function applyCoupon(Request $request, Checkout $checkout)
     {
-        $code = trim((string) $request->input('cupon'));
+        if ($bloqueo = \App\Support\IntentosTarjeta::bloqueado($request, 'cupon')) {
+            return redirect()->route('cart.show')->with('cupon_error', $bloqueo);
+        }
+        $code = mb_substr(trim((string) $request->input('cupon')), 0, 60);
         $coupon = $code !== '' ? CouponProxy::findByCode($code) : null;
 
-        if (!$coupon || !$coupon->canBeUsed() || !$coupon->getPromotion()->isValid()) {
-            return redirect()->route('cart.show')->with('cupon_error', __('Ese cupón no existe o ya no está vigente.'));
+        if ($motivo = \App\Support\Cupones::motivoNoPuede($coupon, $request->user())) {
+            if (!$coupon) {
+                \App\Support\IntentosTarjeta::fallo($request, 'cupon');
+            }
+
+            return redirect()->route('cart.show')->with('cupon_error', $motivo);
         }
 
         $coupons = session(CuponesDeSesion::CLAVE, []);

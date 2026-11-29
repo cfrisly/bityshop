@@ -2,7 +2,9 @@
 
 namespace App\Listeners;
 
-use App\Support\CarritoSinTarjetas;
+use App\Support\Cupones;
+use App\Support\TarjetasRegalo;
+use Vanilo\Promotion\Models\CouponProxy;
 use Vanilo\Adjustments\Models\AdjustmentProxy;
 use Vanilo\Adjustments\Models\AdjustmentTypeProxy;
 use Vanilo\Cart\Contracts\CartEvent;
@@ -18,6 +20,7 @@ use Vanilo\Support\Dto\DetailedAmount;
  * Si hay varias exclusivas, gana la de mayor prioridad; si empatan, la que da más descuento.
  *
  * Las tarjetas de regalo no reciben descuentos ni cuentan para cumplir las condiciones.
+ * Respeta "Aplica a productos en oferta" y el límite de usos por cliente de los cupones.
  */
 class CalculatePromotions extends VaniloCalculatePromotions
 {
@@ -25,29 +28,85 @@ class CalculatePromotions extends VaniloCalculatePromotions
     {
         $this->initialize($event);
 
-        $tarjetas = CarritoSinTarjetas::tarjetas($this->cartModel);
-        if ($tarjetas->isEmpty()) {
-            $this->calcular($event);
-
-            return;
-        }
-
-        $tarjetas->each(fn ($item) => $item->adjustments()->deleteByType(AdjustmentTypeProxy::PROMOTION()));
-        CarritoSinTarjetas::calcular($this->cartModel, function () use ($event) {
-            $this->calcular($event);
-            $this->limitarAlTotalDeProductos();
-        });
-    }
-
-    private function calcular(CheckoutEvent|CartEvent $event): void
-    {
-        parent::handle($event);
-
         if (null === $this->cart || $this->theCartModelIsNotAdjustable()) {
             return;
         }
 
+        $todos = $this->cartModel->getItems();
+        $this->cartModel->adjustments()->deleteByType(AdjustmentTypeProxy::PROMOTION());
+        $todos->each(fn ($item) => $item->adjustments()->deleteByType(AdjustmentTypeProxy::PROMOTION()));
+
+        // Las tarjetas de regalo no reciben descuentos ni cuentan para las reglas
+        $productos = $todos->reject(fn ($item) => TarjetasRegalo::esTarjeta($item))->values();
+
+        try {
+            // Los cupones del cliente están en su sesión (el checkout a veces no los trae)
+            $codigos = array_unique(array_merge($this->checkout->getCoupons(), app()->bound('session') && request()->hasSession() ? (array) session(\App\Http\Middleware\CuponesDeSesion::CLAVE, []) : []));
+            foreach ($codigos as $codigo) {
+                $coupon = CouponProxy::findByCode($codigo);
+                // Vencido, agotado o ya usado por esta persona las veces permitidas: no descuenta
+                if ($coupon && Cupones::motivoNoPuede($coupon, auth()->user()) === null) {
+                    $this->aplicar($coupon->getPromotion(), $productos, $coupon->code);
+                }
+            }
+            foreach (PromotionProxy::getAvailableWithoutCoupon() as $promocion) {
+                $this->aplicar($promocion, $productos);
+            }
+        } finally {
+            $this->cartModel->setRelation('items', $todos);
+        }
+
         $this->dejarSoloLaExclusiva();
+        $this->limitarAlTotalDeProductos();
+    }
+
+    /**
+     * Aplica una promoción. Las reglas se revisan con los productos del carrito; el descuento
+     * se calcula solo sobre los que puede rebajar (sin los que ya están en oferta, si así se configuró).
+     */
+    private function aplicar($promocion, $productos, ?string $cupon = null): void
+    {
+        if (!$promocion || !$promocion->isValid()) {
+            return;
+        }
+
+        $rebajables = $promocion->applies_to_discounted
+            ? $productos
+            : $productos->reject(fn ($item) => self::estaEnOferta($item))->values();
+
+        $this->cartModel->setRelation('items', $productos);
+        if (!$rebajables->isEmpty() && $promocion->isEligible($this->cartModel)) {
+            $this->cartModel->setRelation('items', $rebajables);
+            $tope = round((float) $rebajables->sum(fn ($i) => $i->price * $i->quantity), 2);
+            foreach ($promocion->getActions() as $accion) {
+                foreach ($accion->execute($this->cartModel) as $ajuste) {
+                    $ajuste->update(['title' => $promocion->name, 'origin' => $cupon, 'source_id' => $promocion->id, 'source_type' => $promocion->getMorphClass()]);
+                    // Un monto fijo no rebaja más que los productos que puede rebajar
+                    if ($ajuste->adjustable_type === $this->cartModel->getMorphClass() && -1 * (float) $ajuste->getAmount() > $tope) {
+                        $ajuste->setAmount(-1 * $tope);
+                    }
+                }
+            }
+        }
+
+        foreach ($rebajables as $item) {
+            if ($promocion->isEligible($item)) {
+                foreach ($promocion->getActions() as $accion) {
+                    foreach ($accion->execute($item) as $ajuste) {
+                        $ajuste->update(['title' => $promocion->name, 'origin' => $cupon, 'source_id' => $promocion->id, 'source_type' => $promocion->getMorphClass()]);
+                    }
+                }
+            }
+        }
+        $this->cartModel->setRelation('items', $productos);
+    }
+
+    /** En oferta: su precio original es mayor que el de venta */
+    public static function estaEnOferta($item): bool
+    {
+        $producto = $item->getBuyable();
+
+        return $producto && (float) ($producto->original_price ?? 0) > (float) $item->price;
     }
 
     /** Un descuento de monto fijo no puede pasar del total de productos: lo demás saldría de las tarjetas */
@@ -57,7 +116,7 @@ class CalculatePromotions extends VaniloCalculatePromotions
         $this->cartModel->load('adjustmentsRelation');
         $this->cartModel->getItems()->each->load('adjustmentsRelation');
 
-        $disponible = round((float) $this->cartModel->itemsTotal(), 2);
+        $disponible = round((float) $this->cartModel->getItems()->reject(fn ($i) => TarjetasRegalo::esTarjeta($i))->sum('total'), 2);
         $monto = new DetailedAmount(0);
 
         foreach ($this->cartModel->adjustments()->byType(AdjustmentTypeProxy::PROMOTION()) as $ajuste) {

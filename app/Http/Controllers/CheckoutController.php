@@ -6,13 +6,14 @@ use App\Http\Middleware\CuponesDeSesion;
 use App\Http\Requests\CheckoutRequest;
 use App\Support\Carrito;
 use App\Support\Compra;
+use App\Support\Cupones;
+use App\Exceptions\CuponAgotado;
+use Vanilo\Promotion\Models\CouponProxy;
 use App\Support\Envio;
 use App\Support\Existencias;
 use App\Exceptions\SinExistencias;
 use Vanilo\Checkout\Events\ShippingMethodSelected;
 use Vanilo\Adjustments\Adjusters\SimpleFee;
-use Vanilo\Checkout\Events\CouponUtilized;
-use Vanilo\Foundation\Events\PromotionUtilized;
 use Vanilo\Promotion\Models\PromotionProxy;
 use Konekt\Address\Models\CountryProxy;
 use Vanilo\Cart\Contracts\CartManager;
@@ -84,25 +85,67 @@ class CheckoutController extends Controller
             return $respuesta;
         }
 
+        // Descuento que el cliente vio en su carrito (antes de recalcular nada)
+        $descuentoVisto = Carrito::descuento();
+
         // El pedido siempre se cobra con el precio vigente
         Carrito::actualizarPrecios();
         $this->checkout->update($request->all());
         $this->checkout->setCustomAttribute('notes', $request->get('notes'));
         $this->checkout->setCart($this->cart);
 
+        // Cupones: vigentes, sin agotar y sin pasar el límite por cliente (ahora ya se sabe su correo)
+        foreach ($this->checkout->getCoupons() as $codigo) {
+            $coupon = CouponProxy::findByCode($codigo);
+            if ($motivo = Cupones::motivoNoPuede($coupon, auth()->user(), $request->input('billpayer.email'))) {
+                $this->quitarCupon($codigo);
+                flash()->error($motivo . ' ' . __('Lo quitamos de tu carrito.'));
+
+                return redirect()->route('cart.show');
+            }
+        }
+
+        // Promociones al día (una pudo agotarse o vencer desde que vio el carrito). Si el descuento
+        // baja, el cliente lo ve en su carrito antes de pagar
+        event(new \Vanilo\Cart\Events\CartUpdated($this->cart->model()));
+        if (Carrito::descuentoActual() > $descuentoVisto + 0.009) {
+            flash()->warning(__('Una promoción de tu carrito ya no está disponible. Revisa tu total antes de pagar.'));
+
+            return redirect()->route('cart.show');
+        }
+
         // Tarifa del courier elegido: Vanilo la calcula y la agrega al carrito, y de ahí pasa al pedido
         if ($request->filled('shipping_method_id')) {
             event(new ShippingMethodSelected($this->checkout, null));
         }
 
-        $usedCoupons = Carrito::descuento() < 0 ? $this->checkout->getCoupons() : [];
         $giftCost = Carrito::regalo() ? Carrito::costoRegalo() : null;
 
         /** @var Order $order */
         try {
             // Revisa y descuenta las existencias en el mismo paso en que se crea el pedido
-            $order = Existencias::vender(fn () => $orderFactory->createFromCheckout($this->checkout));
+            // y cuenta los usos de cupones y promociones sin pasarse del tope (si falla, no se crea nada)
+            $order = Existencias::vender(function () use ($orderFactory) {
+                $order = $orderFactory->createFromCheckout($this->checkout);
+                $promociones = $this->appliedPromotions($order);
+                $codigos = collect($this->checkout->getCoupons())->filter(function ($codigo) use ($promociones) {
+                    $coupon = CouponProxy::findByCode($codigo);
+
+                    return $coupon && $promociones->contains('id', $coupon->promotion_id);
+                })->all();
+                Cupones::contarUsos($codigos, $promociones);
+
+                return $order;
+            });
         } catch (SinExistencias $e) {
+            flash()->error($e->getMessage());
+
+            return redirect()->route('cart.show');
+        } catch (CuponAgotado $e) {
+            if ($e->codigo) {
+                $this->quitarCupon($e->codigo);
+            }
+            event(new \Vanilo\Cart\Events\CartUpdated($this->cart->model()));
             flash()->error($e->getMessage());
 
             return redirect()->route('cart.show');
@@ -126,16 +169,6 @@ class CheckoutController extends Controller
         // Tarjetas de regalo: se descuentan del total final (con envío y empaque)
         \App\Support\TarjetasRegalo::canjearEnPedido($order);
 
-        // Cuenta el uso de cada cupón y lo quita de la sesión
-        foreach ($usedCoupons as $code) {
-            event(new CouponUtilized($this->checkout, $code));
-        }
-
-        // Cuenta un uso por cada promoción aplicada al pedido (Vanilo no lo hacía,
-        // por eso el "Límite de uso" de las promociones nunca se cumplía)
-        foreach ($this->appliedPromotions($order) as $promotion) {
-            event(new PromotionUtilized($this->checkout, $promotion));
-        }
         session()->forget([CuponesDeSesion::CLAVE, CartController::REGALO]);
 
         $this->cart->destroy();
@@ -157,6 +190,12 @@ class CheckoutController extends Controller
         \App\Support\Pagos::enviarConfirmacion($order, $paymentMethod);
 
         return Compra::gracias($order, $paymentMethod, $paymentRequest, 'checkout.thankyou');
+    }
+
+    private function quitarCupon(string $codigo): void
+    {
+        session([CuponesDeSesion::CLAVE => array_values(array_diff(session(CuponesDeSesion::CLAVE, []), [$codigo]))]);
+        $this->checkout->removeCoupon($codigo);
     }
 
     private function sinExistencias()
