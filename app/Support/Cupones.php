@@ -10,6 +10,27 @@ use Vanilo\Promotion\Models\PromotionProxy;
 /** Reglas de uso de los cupones que Vanilo guardaba pero no aplicaba */
 class Cupones
 {
+    /** Códigos de cupón que el cliente aplicó (viven en su sesión) */
+    public static function delCarrito($checkout = null): array
+    {
+        $sesion = app()->bound('session') && request()->hasSession() ? (array) session(\App\Http\Middleware\CuponesDeSesion::CLAVE, []) : [];
+
+        return array_values(array_unique(array_merge($checkout ? $checkout->getCoupons() : [], $sesion)));
+    }
+
+    /** ¿Alguna promoción o cupón del carrito da envío gratis? */
+    public static function envioGratis(): bool
+    {
+        $carrito = \Vanilo\Cart\Facades\Cart::model();
+        if (!$carrito) {
+            return false;
+        }
+        $carrito->load('adjustmentsRelation');
+
+        return collect(iterator_to_array($carrito->adjustments()->byType(\Vanilo\Adjustments\Models\AdjustmentTypeProxy::PROMOTION())))
+            ->contains(fn ($a) => $a->getDescription() === \App\Promociones\EnvioGratis::MARCA);
+    }
+
     /** Cuántas veces usó esta persona el cupón (pedidos que no se cancelaron) */
     public static function usosDe(string $codigo, $user = null, ?string $correo = null): int
     {

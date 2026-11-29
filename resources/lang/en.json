@@ -760,5 +760,7 @@
     "El cupón :codigo se agotó mientras comprabas. Lo quitamos de tu carrito.": "Coupon :codigo ran out while you were buying. We removed it from your cart.",
     "La promoción :nombre se agotó mientras comprabas.": "The :nombre promotion ran out while you were buying.",
     "Lo quitamos de tu carrito.": "We removed it from your cart.",
-    "Una promoción de tu carrito ya no está disponible. Revisa tu total antes de pagar.": "A promotion in your cart is no longer available. Check your total before paying."
+    "Una promoción de tu carrito ya no está disponible. Revisa tu total antes de pagar.": "A promotion in your cart is no longer available. Check your total before paying.",
+    "Envío gratis": "Free shipping",
+    "Gratis con tu cupón": "Free with your coupon"
 }

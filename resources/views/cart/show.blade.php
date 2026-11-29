@@ -345,12 +345,13 @@
                 <div class="ct-row text-muted">
                     <span>{{ __('Envío') }}</span>
                     @if(!$requiereEnvio) <span>{{ __('No aplica') }}</span>
+                    @elseif(\App\Support\Cupones::envioGratis()) <span class="text-success">{{ __('Gratis con tu cupón') }}</span>
                     @elseif(!$shipping) <span>{{ __('Se calcula en el checkout') }}</span>
                     @elseif($shipping['costo'] > 0) <x-precio :valor="$shipping['costo']"/>
                     @else <span class="text-success">{{ __('Gratis') }}</span> @endif
                 </div>
                 @php
-                    $totalAntesTarjeta = $subtotal + $discount + ($gift ? $giftCost : 0) + ($shipping['costo'] ?? 0);
+                    $totalAntesTarjeta = $subtotal + $discount + ($gift ? $giftCost : 0) + (\App\Support\Cupones::envioGratis() ? 0 : ($shipping['costo'] ?? 0));
                     $repartoTarjetas = \App\Support\TarjetasRegalo::reparto($totalAntesTarjeta - \App\Support\TarjetasRegalo::noPagableConTarjeta());
                     $noPagable = \App\Support\TarjetasRegalo::noPagableConTarjeta();
                     $descuentoTarjeta = round($repartoTarjetas->sum('usa'), 2);

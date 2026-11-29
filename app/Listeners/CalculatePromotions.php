@@ -41,7 +41,7 @@ class CalculatePromotions extends VaniloCalculatePromotions
 
         try {
             // Los cupones del cliente están en su sesión (el checkout a veces no los trae)
-            $codigos = array_unique(array_merge($this->checkout->getCoupons(), app()->bound('session') && request()->hasSession() ? (array) session(\App\Http\Middleware\CuponesDeSesion::CLAVE, []) : []));
+            $codigos = Cupones::delCarrito($this->checkout);
             foreach ($codigos as $codigo) {
                 $coupon = CouponProxy::findByCode($codigo);
                 // Vencido, agotado o ya usado por esta persona las veces permitidas: no descuenta
@@ -82,7 +82,7 @@ class CalculatePromotions extends VaniloCalculatePromotions
                 foreach ($accion->execute($this->cartModel) as $ajuste) {
                     $ajuste->update(['title' => $promocion->name, 'origin' => $cupon, 'source_id' => $promocion->id, 'source_type' => $promocion->getMorphClass()]);
                     // Un monto fijo no rebaja más que los productos que puede rebajar
-                    if ($ajuste->adjustable_type === $this->cartModel->getMorphClass() && -1 * (float) $ajuste->getAmount() > $tope) {
+                    if ($ajuste->adjustable_type === $this->cartModel->getMorphClass() && $ajuste->getDescription() !== \App\Promociones\EnvioGratis::MARCA && -1 * (float) $ajuste->getAmount() > $tope) {
                         $ajuste->setAmount(-1 * $tope);
                     }
                 }
@@ -120,6 +120,12 @@ class CalculatePromotions extends VaniloCalculatePromotions
         $monto = new DetailedAmount(0);
 
         foreach ($this->cartModel->adjustments()->byType(AdjustmentTypeProxy::PROMOTION()) as $ajuste) {
+            // El envío gratis rebaja el envío, no los productos
+            if ($ajuste->getDescription() === \App\Promociones\EnvioGratis::MARCA) {
+                $ajuste->setAmount(-1 * round(max(0, (float) $this->cartModel->adjustments()->byType(AdjustmentTypeProxy::SHIPPING())->total()), 2));
+                $monto->addDetail($ajuste->getTitle(), $ajuste->getAmount());
+                continue;
+            }
             $descuento = min($disponible, -1 * (float) $ajuste->getAmount());
             if ($descuento <= 0) {
                 $this->cartModel->adjustments()->remove($ajuste);

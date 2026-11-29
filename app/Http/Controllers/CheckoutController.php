@@ -95,7 +95,7 @@ class CheckoutController extends Controller
         $this->checkout->setCart($this->cart);
 
         // Cupones: vigentes, sin agotar y sin pasar el límite por cliente (ahora ya se sabe su correo)
-        foreach ($this->checkout->getCoupons() as $codigo) {
+        foreach (Cupones::delCarrito($this->checkout) as $codigo) {
             $coupon = CouponProxy::findByCode($codigo);
             if ($motivo = Cupones::motivoNoPuede($coupon, auth()->user(), $request->input('billpayer.email'))) {
                 $this->quitarCupon($codigo);
@@ -128,7 +128,7 @@ class CheckoutController extends Controller
             $order = Existencias::vender(function () use ($orderFactory) {
                 $order = $orderFactory->createFromCheckout($this->checkout);
                 $promociones = $this->appliedPromotions($order);
-                $codigos = collect($this->checkout->getCoupons())->filter(function ($codigo) use ($promociones) {
+                $codigos = collect(Cupones::delCarrito($this->checkout))->filter(function ($codigo) use ($promociones) {
                     $coupon = CouponProxy::findByCode($codigo);
 
                     return $coupon && $promociones->contains('id', $coupon->promotion_id);

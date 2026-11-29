@@ -280,4 +280,73 @@ class CouponTest extends TestCase
         }
         $this->post(route('cart.giftcard.apply'), ['tarjeta' => 'BITY-AAAA-BBBB-CCCC'])->assertSessionHas('tarjeta_error', 'No encontramos una tarjeta de regalo con ese código.');
     }
+
+    // ---------------------------------------------------------------- envío gratis
+
+    private function conEnvio(): \Vanilo\Shipment\Models\ShippingMethod
+    {
+        $envio = \Vanilo\Shipment\Models\ShippingMethod::create(['name' => 'Courier', 'is_active' => true, 'calculator' => 'flat_fee', 'configuration' => ['title' => 'Envío', 'cost' => 30.0]]);
+        if (!DB::table('countries')->where('id', 'GT')->exists()) {
+            DB::table('countries')->insert(['id' => 'GT', 'name' => 'Guatemala', 'phonecode' => 502, 'is_eu_member' => false]);
+        }
+        $zona = \Konekt\Address\Models\Zone::create(['name' => 'Todo', 'scope' => 'shipping']);
+        $zona->members()->create(['member_type' => 'country', 'member_id' => 'GT']);
+        $envio->update(['zone_id' => $zona->id]);
+
+        return $envio;
+    }
+
+    private function pagarConEnvio($envio)
+    {
+        $depto = DB::table('provinces')->where('country_id', 'GT')->value('id')
+            ?? DB::table('provinces')->insertGetId(['country_id' => 'GT', 'type' => 'department', 'code' => 'GU', 'name' => 'Guatemala']);
+
+        return $this->post(route('checkout.submit'), [
+            'billpayer' => ['firstname' => 'Ana', 'lastname' => 'Pérez', 'email' => 'ana@example.com', 'address' => ['address' => '5a calle', 'city' => 'Guatemala', 'country_id' => 'GT', 'province_id' => $depto]],
+            'ship_to_billing_address' => 1, 'shipping_method_id' => $envio->id, 'paymentMethod' => $this->pago->id,
+        ]);
+    }
+
+    #[Test]
+    public function un_cupon_de_envio_gratis_no_cobra_el_envio()
+    {
+        $envio = $this->conEnvio();
+        $this->promo('envio_gratis', [], [], ['code' => 'ENVIOGRATIS']);
+        $this->producto('A', 100);
+
+        $this->pagarConEnvio($envio)->assertRedirectContains('/gracias/');
+        $this->assertEquals(130, (float) OrderProxy::latest('id')->first()->total()); // sin cupón paga el envío
+
+        $this->producto('A', 100);
+        $this->cupon('ENVIOGRATIS')->assertSessionMissing('cupon_error');
+        $this->get(route('cart.show'))->assertSee('Gratis con tu cupón');
+        $this->get(route('checkout.show'))->assertSee('data-envio-gratis="1"', false);
+        $this->pagarConEnvio($envio)->assertRedirectContains('/gracias/');
+        $this->assertEquals(100, (float) OrderProxy::latest('id')->first()->total());
+        $this->assertSame(1, Coupon::where('code', 'ENVIOGRATIS')->value('usage_count'));
+    }
+
+    #[Test]
+    public function el_envio_gratis_se_suma_a_un_descuento_y_no_rebaja_productos()
+    {
+        $envio = $this->conEnvio();
+        $p = $this->promo('envio_gratis', [], [], ['code' => 'DOBLE']);
+        $p->actions()->create(['type' => 'cart_percentage_discount', 'configuration' => ['percent' => 10]]);
+        $this->producto('A', 20);
+        $this->cupon('DOBLE');
+        $this->pagarConEnvio($envio)->assertRedirectContains('/gracias/');
+        $this->assertEquals(18, (float) OrderProxy::firstOrFail()->total()); // 20 - 2 (10%) + 30 - 30
+    }
+
+    #[Test]
+    public function el_admin_ofrece_envio_gratis_como_accion()
+    {
+        $this->assertArrayHasKey('envio_gratis', \Vanilo\Promotion\PromotionActionTypes::choices());
+        $u = $this->usuario('s@example.com');
+        $u->assignRole(\App\Support\Superusuario::ROL);
+        $p = $this->promo('cart_fixed_discount', ['amount' => 1]);
+        $this->actingAs($u)->get(route('vanilo.admin.promotion.action.create', [$p, 'type' => 'envio_gratis']))->assertOk();
+        $this->post(route('vanilo.admin.promotion.action.store', $p), ['type' => 'envio_gratis', 'configuration' => '{}'])->assertRedirect();
+        $this->assertTrue($p->actions()->where('type', 'envio_gratis')->exists());
+    }
 }

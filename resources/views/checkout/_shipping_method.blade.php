@@ -83,7 +83,10 @@
             if (!linea || !total) { return; }
             var costo = elegido ? parseFloat(elegido.closest('.js-envio-opcion').dataset.costo) : null;
             var fmt = function (v) { return 'Q' + v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
-            linea.textContent = costo === null ? @json(__('Elige una opción')) : (costo > 0 ? fmt(costo) : @json(__('Gratis')));
+            // Un cupón o promoción con envío gratis
+            var gratis = total.dataset.envioGratis === '1';
+            if (gratis && costo !== null) { costo = 0; }
+            linea.textContent = costo === null ? @json(__('Elige una opción')) : (costo > 0 ? fmt(costo) : (gratis ? @json(__('Gratis con tu cupón')) : @json(__('Gratis'))));
             var bruto = parseFloat(total.dataset.base) + (costo || 0);
             var tarjeta = Math.max(0, Math.min(parseFloat(total.dataset.tarjeta || '0'), bruto - parseFloat(total.dataset.noPagable || '0')));
             var lineaTarjeta = document.querySelector('[data-resumen-tarjeta]');

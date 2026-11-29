@@ -79,6 +79,8 @@ class AppServiceProvider extends ServiceProvider
         // Correcciones a Vanilo: la cantidad mínima daba error 500 y el descuento escalonado se aplicaba dos veces
         \Vanilo\Promotion\PromotionRuleTypes::override(\Vanilo\Promotion\Rules\CartQuantity::ID, \App\Promociones\CantidadMinima::class);
         \Vanilo\Promotion\PromotionActionTypes::override(\Vanilo\Promotion\Actions\StaggeredDiscount::DEFAULT_ID, \App\Promociones\DescuentoEscalonado::class);
+        // Nuevo beneficio para promociones y cupones
+        \Vanilo\Promotion\PromotionActionTypes::register(\App\Promociones\EnvioGratis::ID, \App\Promociones\EnvioGratis::class);
 
         // Menú del admin: Configuración → Logos de temporada
         $this->app->booted(function () {

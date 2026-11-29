@@ -16,10 +16,20 @@ class CalculateShippingFees extends VaniloCalculateShippingFees
 
         if (null === $this->cartModel || CarritoSinTarjetas::tarjetas($this->cartModel)->isEmpty()) {
             parent::handle($event);
+            $this->promociones($event);
 
             return;
         }
 
         CarritoSinTarjetas::calcular($this->cartModel, fn () => parent::handle($event));
+        $this->promociones($event);
+    }
+
+    /** Al elegir envío se recalculan las promociones (el envío gratis depende del costo) */
+    private function promociones(CheckoutEvent|CartEvent $event): void
+    {
+        if ($event instanceof CheckoutEvent) {
+            app(\Vanilo\Foundation\Listeners\CalculatePromotions::class)->handle($event);
+        }
     }
 }

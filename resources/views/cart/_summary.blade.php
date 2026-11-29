@@ -44,6 +44,6 @@
 @endif
 
 <h5>{{ __('Total') }}:</h5>
-<h3 data-resumen-total data-base="{{ $sumBase }}" data-tarjeta="{{ $sumTarjetas }}" data-no-pagable="{{ $sumNoPagable }}">{{ format_price($sumBase - $sumUsado) }}</h3>
+<h3 data-resumen-total data-base="{{ $sumBase }}" data-tarjeta="{{ $sumTarjetas }}" data-envio-gratis="{{ \App\Support\Cupones::envioGratis() ? 1 : 0 }}" data-no-pagable="{{ $sumNoPagable }}">{{ format_price($sumBase - $sumUsado) }}</h3>
 
 <hr>
