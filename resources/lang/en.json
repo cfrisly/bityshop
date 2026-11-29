@@ -845,5 +845,15 @@
     "Cupón cancelado.": "Coupon cancelled.",
     "Este cupón no está pendiente de autorización.": "This coupon isn't pending authorization.",
     "Solo un gerente, administrador o superusuario puede autorizar cupones.": "Only a manager, administrator or superuser can authorize coupons.",
-    "{1} Hay 1 cupón pendiente de autorización.|[2,*] Hay :n cupones pendientes de autorización.": "{1} There is 1 coupon pending authorization.|[2,*] There are :n coupons pending authorization."
+    "{1} Hay 1 cupón pendiente de autorización.|[2,*] Hay :n cupones pendientes de autorización.": "{1} There is 1 coupon pending authorization.|[2,*] There are :n coupons pending authorization.",
+    "Aún no has verificado tu correo": "You haven't verified your email yet",
+    "Para continuar debes verificarlo.": "To continue, you must verify it.",
+    "Abre el correo y haz clic en «Verificar mi correo». Puedes abrirlo en este u otro dispositivo: en cuanto se verifique, esta página pasará sola a tu cuenta para completar tus datos.": "Open the email and click “Verify my email”. You can open it on this or another device: as soon as it is verified, this page will take you to your account to complete your details.",
+    "Esperando la verificación…": "Waiting for verification…",
+    "¿No te llegó? Revisa la carpeta de spam o promociones, o envíalo otra vez.": "Didn't get it? Check your spam or promotions folder, or send it again.",
+    "Enviar correo de verificación": "Send verification email",
+    "¡Correo verificado! Llevándote a tu cuenta…": "Email verified! Taking you to your account…",
+    "Este enlace ya no es válido. Inicia sesión y pide un correo de verificación nuevo.": "This link is no longer valid. Log in and request a new verification email.",
+    "Inicia sesión para continuar.": "Log in to continue.",
+    "Se verificó el correo :correo. Para usar esa cuenta, cierra esta sesión e inicia con ella.": "The email :correo was verified. To use that account, log out and log in with it."
 }

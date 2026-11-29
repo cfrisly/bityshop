@@ -35,6 +35,9 @@
                 @if (session('verified'))
                     <div class="alert alert-success">{{ __('¡Listo! Tu correo quedó verificado.') }}</div>
                 @endif
+                @if (is_array(session('aviso')) && count(session('aviso')) === 2)
+                    <div class="alert alert-{{ in_array(session('aviso')[0], ['success', 'warning', 'danger', 'info'], true) ? session('aviso')[0] : 'info' }}">{{ session('aviso')[1] }}</div>
+                @endif
             </div>
 
             @yield('content')

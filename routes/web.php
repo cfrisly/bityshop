@@ -5,6 +5,8 @@ Route::get('/', 'ProductController@index');
 
 // Registro con verificación de correo (ruta /email/verify)
 Auth::routes(['verify' => true]);
+// La página "Verifica tu correo" pregunta aquí si ya se verificó (para pasar sola a Mi cuenta)
+Route::get('email/verify/estado', [\App\Http\Controllers\Auth\VerificationController::class, 'status'])->name('verification.status');
 
 Route::post('/direcciones', 'AddressController@store')->name('addresses.store');
 Route::put('/direcciones/{id}', 'AddressController@update')->name('addresses.update');

@@ -68,4 +68,73 @@ class EmailVerificationTest extends TestCase
     {
         $this->get(route('checkout.show'))->assertOk();
     }
+
+    private function enlace(User $user): string
+    {
+        return URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]);
+    }
+
+    #[Test]
+    public function el_enlace_verifica_aunque_se_abra_sin_sesion_y_manda_a_iniciar_sesion()
+    {
+        $user = User::create(['name' => 'Ana', 'email' => 'ana@example.com', 'password' => bcrypt('secreta123')]);
+
+        $this->get($this->enlace($user))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('aviso', fn ($a) => $a[0] === 'success' && str_contains($a[1], 'verificado'));
+
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+        $this->assertGuest(); // no inicia sesión solo
+    }
+
+    #[Test]
+    public function el_enlace_abierto_con_la_sesion_de_otra_persona_verifica_esa_cuenta_sin_cambiar_de_sesion()
+    {
+        $ana = User::create(['name' => 'Ana', 'email' => 'ana@example.com', 'password' => bcrypt('secreta123')]);
+        $beto = User::create(['name' => 'Beto', 'email' => 'beto@example.com', 'password' => bcrypt('secreta123')]);
+
+        $this->actingAs($beto)->get($this->enlace($ana))->assertRedirect(route('verification.notice'));
+
+        $this->assertTrue($ana->fresh()->hasVerifiedEmail());
+        $this->assertFalse($beto->fresh()->hasVerifiedEmail());
+        $this->assertAuthenticatedAs($beto);
+    }
+
+    #[Test]
+    public function un_enlace_de_un_correo_anterior_no_verifica()
+    {
+        $user = User::create(['name' => 'Ana', 'email' => 'ana@example.com', 'password' => bcrypt('secreta123')]);
+        $url = $this->enlace($user);
+        $user->email = 'ana.nueva@example.com';
+        $user->save();
+
+        $this->get($url)->assertRedirect(route('login'))->assertSessionHas('aviso', fn ($a) => $a[0] === 'warning');
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+    }
+
+    #[Test]
+    public function la_pagina_de_aviso_sabe_si_ya_se_verifico()
+    {
+        $user = User::create(['name' => 'Ana', 'email' => 'ana@example.com', 'password' => bcrypt('secreta123')]);
+
+        $this->actingAs($user)->get(route('verification.notice'))
+            ->assertOk()
+            ->assertSee('Aún no has verificado tu correo')
+            ->assertSee('Para continuar debes verificarlo.')
+            ->assertSee('Enviar correo de verificación')
+            ->assertSee('email\\/verify\\/estado', false);
+
+        $this->actingAs($user)->getJson(route('verification.status'))->assertExactJson(['verificado' => false, 'ir' => null]);
+
+        // Se verificó desde otro dispositivo
+        $user->markEmailAsVerified();
+        $this->actingAs($user)->getJson(route('verification.status'))->assertExactJson(['verificado' => true, 'ir' => '/home']);
+        $this->actingAs($user->fresh())->get(route('verification.notice'))->assertRedirect('/home');
+    }
+
+    #[Test]
+    public function el_estado_pide_sesion()
+    {
+        $this->getJson(route('verification.status'))->assertUnauthorized();
+    }
 }
