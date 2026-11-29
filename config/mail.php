@@ -7,6 +7,8 @@
 | Se configura en el .env. Opciones de MAIL_MAILER:
 |   log   → no envía nada: guarda los correos en storage/logs/laravel.log (para pruebas)
 |   smtp  → envía de verdad con MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD
+|           (si además se conecta Gmail con tokens en Admin → Configuración → Correo,
+|           se envía primero por Gmail con token y el SMTP queda de respaldo)
 | Ejemplos de MAIL_HOST: smtp.gmail.com (puerto 587, contraseña de aplicación),
 | smtp-relay.brevo.com (587), smtp.mailgun.org (587) o el SMTP de tu hosting.
 */
@@ -42,6 +44,19 @@ return [
 
         'array' => [
             'transport' => 'array',
+        ],
+
+        // Gmail con tokens (OAuth). Se usa solo si están GOOGLE_MAIL_CLIENT_ID y
+        // GOOGLE_MAIL_CLIENT_SECRET en el .env y MAIL_MAILER=smtp: entonces la tienda
+        // envía por "google", que intenta primero Gmail con token y, si no está
+        // conectado o falla, usa el SMTP de arriba (contraseña de aplicación).
+        'gmail' => [
+            'transport' => 'gmail-api',
+        ],
+
+        'google' => [
+            'transport' => 'failover',
+            'mailers' => ['gmail', 'smtp'],
         ],
     ],
 

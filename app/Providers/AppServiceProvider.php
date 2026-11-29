@@ -30,6 +30,12 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        // Correo por Gmail con tokens (OAuth); el SMTP queda de respaldo (config/mail.php)
+        \Illuminate\Support\Facades\Mail::extend('gmail-api', fn () => new \App\Mail\GmailApiTransport());
+        if (config('mail.default') === 'smtp' && \App\Support\GoogleCorreo::configurado()) {
+            config(['mail.default' => 'google']);
+        }
+
         $this->app->concord->registerModel(\Konekt\User\Contracts\User::class, \App\User::class);
 
         // Ajustes propios de la tienda (Admin → Configuración → Tienda)
@@ -104,6 +110,10 @@ class AppServiceProvider extends ServiceProvider
                     ->data('icon', 'image')
                     ->activateOnUrls('/admin/logo*')
                     ->allowIfUserCan('list logos');
+                $settings->addSubItem('google_mail', __('Correo (Gmail)'), ['route' => 'tienda.admin.google-mail.index'])
+                    ->data('icon', 'email')
+                    ->activateOnUrls('/admin/correo-gmail*')
+                    ->allowIf(fn ($user) => \App\Http\Controllers\Admin\GoogleMailController::puede($user));
             }
         });
     }

@@ -29,6 +29,12 @@ return [
         'secret' => env('SPARKPOST_SECRET'),
     ],
 
+    // Gmail con tokens (OAuth 2.0): Admin → Configuración → Correo (Gmail)
+    'google_mail' => [
+        'client_id' => env('GOOGLE_MAIL_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_MAIL_CLIENT_SECRET'),
+    ],
+
     'stripe' => [
         'model' => App\User::class,
         'key' => env('STRIPE_KEY'),

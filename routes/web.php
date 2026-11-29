@@ -105,6 +105,16 @@ Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['au
    Route::resource('bank-account', \App\Http\Controllers\Admin\BankAccountController::class)->except('show');
 });
 
+// Correo por Gmail con tokens (OAuth): solo el superusuario (ver GoogleMailController)
+Route::group(['prefix' => 'admin/correo-gmail', 'as' => 'tienda.admin.google-mail.', 'middleware' => ['auth']], function () {
+   // Route::name() antes del verbo: así el nombre existe al armar el menú del admin
+   Route::name('index')->get('/', [\App\Http\Controllers\Admin\GoogleMailController::class, 'index']);
+   Route::name('connect')->post('conectar', [\App\Http\Controllers\Admin\GoogleMailController::class, 'connect']);
+   Route::name('callback')->get('regreso', [\App\Http\Controllers\Admin\GoogleMailController::class, 'callback']);
+   Route::name('disconnect')->post('desconectar', [\App\Http\Controllers\Admin\GoogleMailController::class, 'disconnect']);
+   Route::name('test')->middleware('throttle:5,1')->post('probar', [\App\Http\Controllers\Admin\GoogleMailController::class, 'test']);
+});
+
 // Tarjetas de regalo: autorizar/rechazar solo con el permiso de gerente; anular con permiso de edición
 Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['auth']], function () {
    Route::post('gift-card/{gift_card}/autorizar', [\App\Http\Controllers\Admin\GiftCardController::class, 'approve'])->middleware('acl:approve gift cards')->name('gift-card.approve');
