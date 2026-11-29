@@ -68,6 +68,13 @@ class Cupones
         if (!$coupon || !$coupon->canBeUsed() || !$coupon->getPromotion()?->isValid()) {
             return __('Ese cupón no existe o ya no está vigente.');
         }
+        $personal = \App\Models\CuponPersonal::where('coupon_id', $coupon->id)->first();
+        if ($personal && (!$user || (int) $user->id !== (int) $personal->user_id || !$user->hasVerifiedEmail())) {
+            return __('Este cupón es personal: solo lo puede usar la cuenta a la que se le dio, con su sesión abierta.');
+        }
+        if ($personal && $personal->status !== \App\Models\CuponPersonal::ACTIVO) {
+            return __('Ese cupón no existe o ya no está vigente.');
+        }
         $limite = $coupon->per_customer_usage_limit;
         if ($limite !== null && self::usosDe($coupon->code, $user, $correo) >= (int) $limite) {
             return __('Ya usaste el cupón :codigo las veces permitidas.', ['codigo' => $coupon->code]);

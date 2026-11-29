@@ -101,6 +101,7 @@ Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['au
    Route::resource('logo', \App\Http\Controllers\Admin\LogoController::class)->except('show');
    Route::resource('gift-card', \App\Http\Controllers\Admin\GiftCardController::class)->only(['index', 'create', 'store', 'show']);
    // Cuentas bancarias: solo con los permisos "bank accounts" (rol gerente)
+   Route::resource('personal-coupon', \App\Http\Controllers\Admin\PersonalCouponController::class)->only(['index', 'create', 'store', 'show']);
    Route::resource('bank-account', \App\Http\Controllers\Admin\BankAccountController::class)->except('show');
 });
 
@@ -111,5 +112,8 @@ Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['au
    Route::post('comprobante/{recibo}/aceptar', [\App\Http\Controllers\Admin\ComprobanteController::class, 'aceptar'])->middleware('acl:edit orders')->name('receipt.accept');
    Route::post('comprobante/{recibo}/rechazar', [\App\Http\Controllers\Admin\ComprobanteController::class, 'rechazar'])->middleware('acl:edit orders')->name('receipt.reject');
    Route::post('gift-card/{gift_card}/reenviar', [\App\Http\Controllers\Admin\GiftCardController::class, 'resend'])->middleware(['acl:edit gift cards', 'throttle:10,1'])->name('gift-card.resend');
+   Route::post('personal-coupon/{personal_coupon}/autorizar', [\App\Http\Controllers\Admin\PersonalCouponController::class, 'approve'])->middleware('acl:approve personal coupons')->name('personal-coupon.approve');
+   Route::post('personal-coupon/{personal_coupon}/rechazar', [\App\Http\Controllers\Admin\PersonalCouponController::class, 'reject'])->middleware('acl:approve personal coupons')->name('personal-coupon.reject');
+   Route::post('personal-coupon/{personal_coupon}/cancelar', [\App\Http\Controllers\Admin\PersonalCouponController::class, 'cancel'])->middleware('acl:edit personal coupons')->name('personal-coupon.cancel');
    Route::post('gift-card/{gift_card}/anular', [\App\Http\Controllers\Admin\GiftCardController::class, 'cancel'])->middleware('acl:edit gift cards')->name('gift-card.cancel');
 });

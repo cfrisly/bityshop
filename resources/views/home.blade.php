@@ -86,6 +86,14 @@
                             </a>
                         </li>
 
+                        {{-- CUPONES --}}
+                        <li class="list-group-item">
+                            <a href="{{ route('home', ['section' => 'coupons']) }}"
+                               class="text-decoration-none">
+                                🎟️ {{ __('Mis cupones') }}
+                            </a>
+                        </li>
+
                         {{-- TARJETAS --}}
                         <li class="list-group-item">
                             <a href="{{ route('home', ['section' => 'cards']) }}"
@@ -218,6 +226,18 @@
                                             value="{{ old('phone', $phone) }}">
                                     </div>
 
+                                    <div class="col-md-6 mb-3">
+                                        <label for="birth_date" class="fw-bold">{{ __('Fecha de cumpleaños') }}</label>
+                                        @if ($user->birth_date)
+                                            <div class="form-control bg-light">{{ \Illuminate\Support\Carbon::parse($user->birth_date)->format('d/m/Y') }}</div>
+                                            <div class="form-text">{{ __('Para cambiarla, escríbenos.') }}</div>
+                                        @else
+                                            <input type="date" id="birth_date" name="birth_date" class="form-control @error('birth_date') is-invalid @enderror"
+                                                value="{{ old('birth_date') }}" max="{{ now()->subYears(5)->format('Y-m-d') }}" min="1900-01-01">
+                                            <div class="form-text">🎂 {{ __('Te regalamos un cupón en tu cumpleaños. Solo se puede registrar una vez.') }}</div>
+                                        @endif
+                                    </div>
+
                                     <div class="col-md-4 md-3">
                                         <label for="type" class="fw-bold">{{ __('Tipo de cliente') }}</label>
                                         @php $selectdType = old('type', $type); @endphp
@@ -317,6 +337,11 @@
                                 <div class="col-md-6 mb-3">
                                     <label class="fw-bold">{{ __('Correo electronico') }}</label>
                                     <div class="form-control bg-light">{{ $user->email }}</div>
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label class="fw-bold">{{ __('Fecha de cumpleaños') }}</label>
+                                    <div class="form-control bg-light">{{ $user->birth_date ? \Illuminate\Support\Carbon::parse($user->birth_date)->format('d/m/Y') : __('Sin registrar: agrégala y te regalamos un cupón en tu cumpleaños') }}</div>
                                 </div>
 
                                 <div class="col-md-6 mb-3">
@@ -645,6 +670,15 @@
             {{-- ========================================= --}}
             {{-- TARJETAS --}}
             {{-- ========================================= --}}
+            @elseif ($section == 'coupons')
+
+                <div class="card mb-4">
+                    <div class="card-header"><h5 class="mb-0">🎟️ {{ __('Mis cupones') }}</h5></div>
+                    <div class="card-body">
+                        @include('home._cupones', ['cupones' => $misCupones])
+                    </div>
+                </div>
+
             @elseif ($section == 'gift-cards')
 
                 @if (session('success'))

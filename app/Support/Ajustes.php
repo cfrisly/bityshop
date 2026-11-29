@@ -21,6 +21,9 @@ class Ajustes
     public const TARJETA_MINIMO = 'tienda.tarjeta_minimo';
     public const TARJETA_MAXIMO = 'tienda.tarjeta_maximo';
     public const TARJETA_VIGENCIA = 'tienda.tarjeta_vigencia_meses';
+    public const CUMPLE_TIPO = 'tienda.cumple_tipo';
+    public const CUMPLE_VALOR = 'tienda.cumple_valor';
+    public const CUMPLE_MINIMO = 'tienda.cumple_minimo';
     public const IDIOMA_PREDETERMINADO = 'es';
 
     public static function registrar($registry): void
@@ -33,6 +36,9 @@ class Ajustes
         $registry->add(new SimpleSetting(self::TARJETA_MINIMO, '50'));
         $registry->add(new SimpleSetting(self::TARJETA_MAXIMO, '5000'));
         $registry->add(new SimpleSetting(self::TARJETA_VIGENCIA, '12'));
+        $registry->add(new SimpleSetting(self::CUMPLE_TIPO, 'porcentaje', fn () => self::tiposCumpleanos()));
+        $registry->add(new SimpleSetting(self::CUMPLE_VALOR, '10'));
+        $registry->add(new SimpleSetting(self::CUMPLE_MINIMO, '0'));
         $registry->add(new SimpleSetting(self::IDIOMA, self::IDIOMA_PREDETERMINADO, fn () => self::idiomasDisponibles()));
         $registry->add(new SimpleSetting(self::POLITICAS, 'Todos los productos son originales. Si tu producto llega con defectos de fábrica, escríbenos dentro de los primeros 7 días para cambiarlo.'));
     }
@@ -50,6 +56,10 @@ class Ajustes
             ->addSettingItem('tienda_tarjetas', ['text', ['label' => __('Monto libre: mínimo (Q, 0 = no permitir monto libre)')]], self::TARJETA_MINIMO)
             ->addSettingItem('tienda_tarjetas', ['text', ['label' => __('Monto libre: máximo (Q)')]], self::TARJETA_MAXIMO)
             ->addSettingItem('tienda_tarjetas', ['text', ['label' => __('Vigencia en meses desde que se activa (0 = no vence)')]], self::TARJETA_VIGENCIA)
+            ->addChildNode('tienda', 'tienda_cumple', __('Cupón de cumpleaños'))
+            ->addSettingItem('tienda_cumple', ['select', ['label' => __('Qué le regalamos (sirve del día anterior a 7 días después)')]], self::CUMPLE_TIPO)
+            ->addSettingItem('tienda_cumple', ['text', ['label' => __('Valor: porcentaje o monto en Q (no aplica a envío gratis)')]], self::CUMPLE_VALOR)
+            ->addSettingItem('tienda_cumple', ['text', ['label' => __('Compra mínima en Q (0 = sin mínimo)')]], self::CUMPLE_MINIMO)
             ->addChildNode('tienda', 'tienda_contacto', __('Contacto'))
             ->addSettingItem('tienda_contacto', ['text', ['label' => __('Número de WhatsApp con código de país (ej. 50255551234). Vacío = no se muestra')]], self::WHATSAPP)
             ->addChildNode('tienda', 'tienda_garantia', __('Garantía'))
@@ -62,6 +72,38 @@ class Ajustes
      * archivo de traducción que exista en resources/lang (es.json, fr.json...).
      * Para agregar otro idioma basta con crear su archivo, por ejemplo fr.json.
      */
+    public static function tiposCumpleanos(): array
+    {
+        return ['ninguno' => __('No dar cupón'), 'porcentaje' => __('% de descuento'), 'monto' => __('Monto fijo (Q)'), 'envio_gratis' => __('Envío gratis')];
+    }
+
+    /** Tipo del cupón de cumpleaños, o null si está desactivado o mal configurado */
+    public static function cumpleTipo(): ?string
+    {
+        $tipo = (string) setting(self::CUMPLE_TIPO);
+        if (!in_array($tipo, ['porcentaje', 'monto', 'envio_gratis'], true)) {
+            return null;
+        }
+        $valor = self::cumpleValor();
+        if ($tipo === 'porcentaje' && ($valor <= 0 || $valor > 100) || $tipo === 'monto' && $valor <= 0) {
+            return null;
+        }
+
+        return $tipo;
+    }
+
+    public static function cumpleValor(): float
+    {
+        return (float) str_replace([',', 'Q', 'q', '%', ' '], ['.', '', '', '', ''], (string) setting(self::CUMPLE_VALOR));
+    }
+
+    public static function cumpleMinimo(): ?float
+    {
+        $minimo = (float) str_replace([',', 'Q', 'q', ' '], ['.', '', '', ''], (string) setting(self::CUMPLE_MINIMO));
+
+        return $minimo > 0 ? $minimo : null;
+    }
+
     public static function idiomasDisponibles(): array
     {
         $codigos = collect(glob(lang_path('*.json')) ?: [])

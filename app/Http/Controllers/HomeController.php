@@ -33,6 +33,8 @@ class HomeController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
+        // Si le toca, se crea su cupón de cumpleaños
+        \App\Support\CuponesPersonales::cumpleanos($user);
 
         // Mis pedidos: compras pendientes (todas) y las últimas realizadas.
         // Los cancelados solo se ven en el historial, que tiene todos los pedidos.
@@ -64,6 +66,8 @@ class HomeController extends Controller
             'countries' => CountryProxy::orderBy('name')->get(),
             'favorites' => $user->favoriteProducts()->orderBy('favorites.created_at', 'desc')->get(),
             'giftCards' => GiftCardShopController::tarjetasDe($user),
+            // Solo los autorizados (los pendientes o rechazados no se le muestran al cliente)
+            'misCupones' => \App\Models\CuponPersonal::with('coupon')->where('user_id', $user->id)->whereIn('status', [\App\Models\CuponPersonal::ACTIVO])->latest('id')->get(),
             'comprobantes' => \App\Models\PaymentReceipt::whereIn('order_id', $visibles->pluck('id'))->latest('id')->get()->groupBy('order_id'),
             'tarjetasPedido' => \App\Models\GiftCard::whereIn('order_id', $visibles->pluck('id'))->get()->groupBy('order_id'),
             'giftCardForm' => app(GiftCardShopController::class)->datosCompra(),
@@ -88,6 +92,8 @@ class HomeController extends Controller
             'city'         => ['nullable', 'required_with:address', 'string', 'max:100'],
             'postalcode'   => ['nullable', 'string', 'max:20'],
             'country_id'   => ['nullable', 'required_with:address', 'exists:countries,id'],
+            // Solo se registra una vez (si no, la cambiaría para tener otro cupón)
+            'birth_date'   => ['nullable', 'date', 'before:-5 years', 'after:1900-01-01'],
             'province_id'  => ['nullable', Rule::requiredIf(fn () => $request->filled('address') && $request->input('country_id') === 'GT'), Rule::exists('provinces', 'id')->where('country_id', $request->input('country_id'))],
         ],[
             'firstname.required' => __('El nombre es obligatorio.'),
@@ -100,6 +106,8 @@ class HomeController extends Controller
             'country_id.exists'        => __('El país seleccionado no es válido.'),
             'province_id.required'     => __('Selecciona el departamento.'),
             'province_id.exists'       => __('El departamento no corresponde al país.'),
+            'birth_date.before'        => __('Revisa tu fecha de cumpleaños.'),
+            'birth_date.after'         => __('Revisa tu fecha de cumpleaños.'),
         ]);
 
         // Un correo nuevo se usa hasta que se confirma desde ese correo (si no, se podría usar el de otra persona)
@@ -124,6 +132,10 @@ class HomeController extends Controller
             // 2. Usuario: nombre completo, correo y vinculo con el cliente
             $user->name = $fullName;
             $user->customer_id = $customer->id;
+            if (!$user->birth_date && !empty($data['birth_date'])) {
+                $user->birth_date = $data['birth_date'];
+                $user->birth_date_set_at = now();
+            }
             $user->save();
 
             // 3. Direccion (Solo si escribio una)

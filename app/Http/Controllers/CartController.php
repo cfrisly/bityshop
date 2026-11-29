@@ -252,6 +252,9 @@ class CartController extends Controller
 
     public function show()
     {
+        if (Auth::check()) {
+            \App\Support\CuponesPersonales::cumpleanos(Auth::user());
+        }
         if (Existencias::quitarBorrados()) {
             flash()->warning(__('Quitamos de tu carrito productos que ya no están disponibles.'));
         }

@@ -90,6 +90,10 @@ class AppServiceProvider extends ServiceProvider
                     ->data('icon', 'promotion')
                     ->activateOnUrls('/admin/gift-card*')
                     ->allowIfUserCan('list gift cards');
+                $shop->addSubItem('personal_coupons', __('Cupones personales'), ['route' => 'tienda.admin.personal-coupon.index'])
+                    ->data('icon', 'promotion')
+                    ->activateOnUrls('/admin/personal-coupon*')
+                    ->allowIfUserCan('list personal coupons');
                 $shop->addSubItem('bank_accounts', __('Cuentas bancarias'), ['route' => 'tienda.admin.bank-account.index'])
                     ->data('icon', 'payment')
                     ->activateOnUrls('/admin/bank-account*')

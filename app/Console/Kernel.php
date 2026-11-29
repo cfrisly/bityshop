@@ -24,8 +24,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-        // $schedule->command('inspire')
-        //          ->hourly();
+        // Cupones de cumpleaños (necesita el cron de Laravel: * * * * * php artisan schedule:run)
+        $schedule->command('tienda:cupones-cumpleanos')->dailyAt('07:00')->timezone('America/Guatemala');
     }
 
     /**
