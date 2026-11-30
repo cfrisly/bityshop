@@ -48,11 +48,11 @@ class GoogleLoginTest extends TestCase
     #[Test]
     public function el_boton_aparece_solo_si_esta_configurado(): void
     {
-        $this->get(route('login'))->assertSee('Iniciar sesión con Google')->assertSee(route('login.google'));
-        $this->get(route('register'))->assertSee('Registrarse con Google');
+        $this->get(route('login'))->assertSee('Inicia sesión con Google')->assertSee(route('login.google'));
+        $this->get(route('register'))->assertSee('Regístrate con Google');
 
         config(['services.google_login.client_id' => null]);
-        $this->get(route('login'))->assertDontSee('Iniciar sesión con Google');
+        $this->get(route('login'))->assertDontSee('Inicia sesión con Google');
     }
 
     #[Test]

@@ -868,5 +868,16 @@
     "Las cuentas del personal entran con su correo y contraseña.": "Staff accounts sign in with their email and password.",
     "Este correo ya está enlazado con otra cuenta de Google.": "This email is already linked to another Google account.",
     "Este correo pertenece a una cuenta eliminada. Escríbenos para recuperarla.": "This email belongs to a deleted account. Contact us to recover it.",
-    "Para «Iniciar sesión con Google» en la tienda, agrega también esta (el mismo cliente sirve para las dos cosas):": "For “Sign in with Google” in the store, also add this one (the same client works for both):"
+    "Para «Iniciar sesión con Google» en la tienda, agrega también esta (el mismo cliente sirve para las dos cosas):": "For “Sign in with Google” in the store, also add this one (the same client works for both):",
+    "Inicia sesión para realizar una": "Sign in to make a",
+    "compra": "purchase",
+    "Inicia sesión en": "Sign in to",
+    "Inicia sesión con Google": "Sign in with Google",
+    "Inicia sesión con tu correo": "Sign in with your email",
+    "Regístrate con Google": "Sign up with Google",
+    "Regístrate con tu correo": "Sign up with your email",
+    "Crea tu cuenta en": "Create your account at",
+    "¿No tienes cuenta?": "Don't have an account?",
+    "¿Ya tienes cuenta?": "Already have an account?",
+    "Solo en desarrollo: faltan las claves de Google en el .env": "Development only: Google keys are missing in .env"
 }
