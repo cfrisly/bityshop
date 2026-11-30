@@ -3,10 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\User;
+use App\Support\InicioSocial;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -96,51 +94,7 @@ class GoogleLoginController extends Controller
             return $this->error(__('Tu cuenta de Google no tiene el correo verificado.'));
         }
 
-        $googleId = (string) $datos['sub'];
-        $correo = mb_strtolower(trim((string) $datos['email']));
-        $nombre = trim((string) ($datos['name'] ?? '')) ?: Str::before($correo, '@');
-
-        $user = User::where('google_id', $googleId)->first()
-            ?? User::whereRaw('lower(email) = ?', [$correo])->first();
-
-        if ($user) {
-            if ($user->type?->isAdmin()) {
-                return $this->error(__('Las cuentas del personal entran con su correo y contraseña.'));
-            }
-            if (!$user->is_active) {
-                return $this->error(__('Tu cuenta está desactivada. Escríbenos si crees que es un error.'));
-            }
-            if ($user->google_id && $user->google_id !== $googleId) {
-                return $this->error(__('Este correo ya está enlazado con otra cuenta de Google.'));
-            }
-
-            $user->forceFill(array_filter([
-                'google_id' => $user->google_id ? null : $googleId,
-                // Si el correo de Google es el de la cuenta, Google ya confirmó que es suyo
-                'email_verified_at' => !$user->hasVerifiedEmail() && mb_strtolower($user->email) === $correo ? now() : null,
-            ]))->save();
-        } else {
-            if (User::onlyTrashed()->whereRaw('lower(email) = ?', [$correo])->exists()) {
-                return $this->error(__('Este correo pertenece a una cuenta eliminada. Escríbenos para recuperarla.'));
-            }
-
-            $user = DB::transaction(function () use ($nombre, $correo, $googleId) {
-                $nuevo = User::create([
-                    'name' => Str::limit($nombre, 250, ''),
-                    'email' => $correo,
-                    // Contraseña al azar: si un día quiere entrar sin Google, usa «¿Olvidaste tu contraseña?»
-                    'password' => bcrypt(Str::random(40)),
-                ]);
-                $nuevo->forceFill(['google_id' => $googleId, 'email_verified_at' => now()])->save();
-
-                return $nuevo;
-            });
-        }
-
-        Auth::login($user, $recordar);
-        $request->session()->regenerate();
-
-        return redirect()->intended('/home');
+        return InicioSocial::entrar($request, 'google_id', 'Google', (string) $datos['sub'], (string) $datos['email'], $datos['name'] ?? null, $recordar);
     }
 
     /** Lee los datos del id_token (vino directo de Google por HTTPS, a cambio del código) */
@@ -165,6 +119,6 @@ class GoogleLoginController extends Controller
 
     private function error(string $mensaje, string $tipo = 'warning')
     {
-        return redirect()->route('login')->with('aviso', [$tipo, $mensaje]);
+        return InicioSocial::error($mensaje, $tipo);
     }
 }

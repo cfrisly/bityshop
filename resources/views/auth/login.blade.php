@@ -14,6 +14,7 @@
         </h1>
 
         @include('auth._google', ['texto' => __('Inicia sesión con Google')])
+        @include('auth._facebook', ['texto' => __('Inicia sesión con Facebook')])
 
         <button type="button" class="acceso-opcion" id="acceso-correo" aria-expanded="{{ $abrirCorreo ? 'true' : 'false' }}" aria-controls="acceso-correo-form">
             <span class="acceso-icono">

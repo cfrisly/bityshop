@@ -879,5 +879,15 @@
     "Crea tu cuenta en": "Create your account at",
     "¿No tienes cuenta?": "Don't have an account?",
     "¿Ya tienes cuenta?": "Already have an account?",
-    "Solo en desarrollo: faltan las claves de Google en el .env": "Development only: Google keys are missing in .env"
+    "Solo en desarrollo: faltan las claves de Google en el .env": "Development only: Google keys are missing in .env",
+    "Inicia sesión con Facebook": "Sign in with Facebook",
+    "Regístrate con Facebook": "Sign up with Facebook",
+    "Continuar con Facebook": "Continue with Facebook",
+    "Solo en desarrollo: faltan las claves de Facebook en el .env": "Development only: Facebook keys are missing in .env",
+    "El inicio de sesión con Facebook no está disponible por ahora.": "Sign in with Facebook is not available right now.",
+    "No se pudo iniciar sesión con Facebook. Vuelve a intentarlo.": "Could not sign in with Facebook. Please try again.",
+    "Cancelaste el inicio de sesión con Facebook.": "You cancelled signing in with Facebook.",
+    "Facebook no respondió. Vuelve a intentarlo en un momento.": "Facebook did not respond. Please try again in a moment.",
+    "Tu cuenta de Facebook no compartió un correo. Inicia sesión con Google o con tu correo.": "Your Facebook account did not share an email. Sign in with Google or with your email.",
+    "Este correo ya está enlazado con otra cuenta de :red.": "This email is already linked to another :red account."
 }

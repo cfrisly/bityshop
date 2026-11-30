@@ -42,6 +42,12 @@ return [
         'client_secret' => env('GOOGLE_LOGIN_CLIENT_SECRET', env('GOOGLE_MAIL_CLIENT_SECRET')),
     ],
 
+    // Iniciar sesión con Facebook (app de developers.facebook.com → Inicio de sesión con Facebook)
+    'facebook_login' => [
+        'client_id' => env('FACEBOOK_APP_ID'),
+        'client_secret' => env('FACEBOOK_APP_SECRET'),
+    ],
+
     'stripe' => [
         'model' => App\User::class,
         'key' => env('STRIPE_KEY'),

@@ -140,6 +140,12 @@
                                 {{ __('Continuar con Google') }}
                             </a>
                         @endif
+                        @if (\App\Http\Controllers\Auth\FacebookLoginController::disponible())
+                            <a class="dropdown-item" href="{{ route('login.facebook') }}">
+                                <svg width="14" height="14" viewBox="0 0 48 48" aria-hidden="true" class="me-1" style="vertical-align:-2px"><circle cx="24" cy="24" r="22" fill="#1877F2"/><path fill="#fff" d="M26.6 46V30.2h5.3l.8-6.2h-6.1v-4c0-1.8.5-3 3.1-3h3.3v-5.5c-.6-.1-2.5-.2-4.7-.2-4.7 0-7.9 2.9-7.9 8.1V24h-5.3v6.2h5.3V46z"/></svg>
+                                {{ __('Continuar con Facebook') }}
+                            </a>
+                        @endif
                     @else
                         <a class="dropdown-item" href="{{ route('home', ['section' => 'profile']) }}">{{ __('Mi perfil') }}</a>
                         <a class="dropdown-item" href="{{ route('home', ['section' => 'orders']) }}">{{ __('Mis compras') }}</a>

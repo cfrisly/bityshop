@@ -7,6 +7,7 @@
         <h1 class="acceso-titulo">{{ __('Crea tu cuenta en') }} <strong>{{ config('app.name', 'BityShop') }}</strong></h1>
 
         @include('auth._google', ['texto' => __('Regístrate con Google')])
+        @include('auth._facebook', ['texto' => __('Regístrate con Facebook')])
 
         <button type="button" class="acceso-opcion" id="acceso-correo" aria-expanded="{{ $abrirCorreo ? 'true' : 'false' }}" aria-controls="acceso-correo-form">
             <span class="acceso-icono">

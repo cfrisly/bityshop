@@ -8,6 +8,9 @@ Auth::routes(['verify' => true]);
 // Iniciar sesión / registrarse con Google
 Route::name('login.google')->middleware('guest')->get('auth/google', [\App\Http\Controllers\Auth\GoogleLoginController::class, 'redirect']);
 Route::name('login.google.callback')->middleware(['guest', 'throttle:20,1'])->get('auth/google/regreso', [\App\Http\Controllers\Auth\GoogleLoginController::class, 'callback']);
+// Iniciar sesión / registrarse con Facebook
+Route::name('login.facebook')->middleware('guest')->get('auth/facebook', [\App\Http\Controllers\Auth\FacebookLoginController::class, 'redirect']);
+Route::name('login.facebook.callback')->middleware(['guest', 'throttle:20,1'])->get('auth/facebook/regreso', [\App\Http\Controllers\Auth\FacebookLoginController::class, 'callback']);
 // La página "Verifica tu correo" pregunta aquí si ya se verificó (para pasar sola a Mi cuenta)
 Route::get('email/verify/estado', [\App\Http\Controllers\Auth\VerificationController::class, 'status'])->name('verification.status');
 
