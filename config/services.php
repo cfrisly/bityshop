@@ -35,6 +35,13 @@ return [
         'client_secret' => env('GOOGLE_MAIL_CLIENT_SECRET'),
     ],
 
+    // Iniciar sesión con Google. Puede ser el mismo cliente OAuth del correo:
+    // si no se ponen GOOGLE_LOGIN_*, se usan GOOGLE_MAIL_CLIENT_ID y GOOGLE_MAIL_CLIENT_SECRET
+    'google_login' => [
+        'client_id' => env('GOOGLE_LOGIN_CLIENT_ID', env('GOOGLE_MAIL_CLIENT_ID')),
+        'client_secret' => env('GOOGLE_LOGIN_CLIENT_SECRET', env('GOOGLE_MAIL_CLIENT_SECRET')),
+    ],
+
     'stripe' => [
         'model' => App\User::class,
         'key' => env('STRIPE_KEY'),

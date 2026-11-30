@@ -8,6 +8,7 @@
                 <div class="card-header">{{ __('Login') }}</div>
 
                 <div class="card-body">
+                    @include('auth._google', ['texto' => __('Iniciar sesión con Google')])
                     <form method="POST" action="{{ route('login') }}">
                         @csrf
 

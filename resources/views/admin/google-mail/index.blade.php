@@ -109,6 +109,11 @@
                         <input type="text" class="form-control font-monospace" value="{{ $urlRegreso }}" readonly id="url-regreso">
                         <button type="button" class="btn btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('url-regreso').value); this.textContent=@js(__('Copiado'))">{{ __('Copiar') }}</button>
                     </div>
+                    <div class="mt-2">{{ __('Para «Iniciar sesión con Google» en la tienda, agrega también esta (el mismo cliente sirve para las dos cosas):') }}</div>
+                    <div class="input-group input-group-sm mt-1">
+                        <input type="text" class="form-control font-monospace" value="{{ \App\Http\Controllers\Auth\GoogleLoginController::urlRegreso() }}" readonly id="url-regreso-login">
+                        <button type="button" class="btn btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('url-regreso-login').value); this.textContent=@js(__('Copiado'))">{{ __('Copiar') }}</button>
+                    </div>
                 </li>
                 <li class="mb-2">
                     {{ __('Copia el ID y el secreto del cliente en el .env del servidor y luego ejecuta php artisan config:clear:') }}
