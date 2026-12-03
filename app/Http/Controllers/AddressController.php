@@ -154,30 +154,7 @@ class AddressController extends Controller
      */
 
     private function customer(){
-        $user = Auth::user();
- 
-        $customer = $user->customer_id ? CustomerProxy::find($user->customer_id) : null;
- 
-        if (! $customer) {
-            $customer = CustomerProxy::where('email', $user->email)->first();
-        }
- 
-        if (! $customer) {
-            $parts    = preg_split('/\s+/', trim($user->name), 2);
-            $customer = CustomerProxy::create([
-                'type'      => CustomerTypeProxy::create('individual'),
-                'email'     => $user->email,
-                'firstname' => $parts[0],
-                'lastname'  => $parts[1] ?? '',
-            ]);
-        }
- 
-        if ($user->customer_id != $customer->id) {
-            $user->customer_id = $customer->id;
-            $user->save();
-        }
- 
-        return $customer;
+        return \App\Support\ClienteDeUsuario::asegurar(Auth::user());
     }
 
     private function backToList(string $message){

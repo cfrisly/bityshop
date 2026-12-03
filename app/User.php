@@ -30,6 +30,17 @@ class User extends \Konekt\AppShell\Models\User implements MustVerifyEmail
             }
         });
 
+        // Cada cliente nuevo (registro con correo, Google o Facebook) aparece de inmediato en Admin → Clientes
+        static::created(function (self $user) {
+            if (!$user->type?->isAdmin()) {
+                try {
+                    \App\Support\ClienteDeUsuario::asegurar($user);
+                } catch (\Throwable $e) {
+                    report($e); // que un problema aquí no impida registrarse
+                }
+            }
+        });
+
         // Si el correo cambia sin haberse confirmado (por ejemplo, desde el panel), hay que verificarlo otra vez
         static::updating(function (self $user) {
             if ($user->isDirty('email') && !$user->correoConfirmado
