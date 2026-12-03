@@ -86,6 +86,9 @@ class GoogleLoginController extends Controller
             return $this->error(__('Google no respondió. Vuelve a intentarlo en un momento.'));
         }
 
+        if (!$respuesta->successful()) {
+            \Illuminate\Support\Facades\Log::notice('Google rechazó el código', ['estado' => $respuesta->status(), 'error' => $respuesta->json('error')]);
+        }
         $datos = $respuesta->successful() ? $this->datosDelToken($respuesta->json('id_token')) : null;
         if (!$datos || empty($datos['sub']) || empty($datos['email'])) {
             return $this->error(__('No se pudo iniciar sesión con Google. Vuelve a intentarlo.'));

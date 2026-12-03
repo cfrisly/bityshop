@@ -15,11 +15,13 @@
     .acceso-opcion[aria-expanded="true"] { border-color: #12808c; box-shadow: 0 0 0 3px rgba(18, 128, 140, .12); }
     .acceso-opcion .acceso-icono { flex: 0 0 34px; display: flex; align-items: center; justify-content: center; }
     .acceso-nota { display: block; font-size: .75rem; font-weight: 500; color: #a26b00; margin-top: 2px; }
-    .acceso-form { background: #fff; border: 1px solid #e4e4ea; border-radius: 16px; padding: 22px 24px; margin: -4px 0 16px; }
+    .acceso-form { background: #fff; border: 1px solid #e4e4ea; border-radius: 16px; padding: 22px 24px; margin: 0 0 4px; }
     .acceso-form .form-label { font-weight: 600; color: #4b4b55; margin-bottom: 4px; }
     .acceso-form .form-control { border-radius: 10px; padding: .6rem .8rem; }
     .acceso-enviar { width: 100%; border: 0; border-radius: 999px; padding: .75rem 1rem; font-weight: 800; background: #ffd43b; color: #292942; }
     .acceso-enviar:hover { background: #fcc419; }
+    .acceso-separador { display: flex; align-items: center; gap: 12px; color: #8a8f98; font-size: .9rem; margin: 22px 0 16px; }
+    .acceso-separador::before, .acceso-separador::after { content: ""; flex: 1; border-top: 1px solid #e4e4ea; }
     .acceso-pie { text-align: center; color: #6b7280; margin-top: 18px; }
     .acceso-pie a { font-weight: 700; color: #0b5f69; }
     @media (max-width: 480px) {

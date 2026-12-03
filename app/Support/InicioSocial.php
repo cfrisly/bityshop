@@ -75,6 +75,9 @@ class InicioSocial
 
     public static function error(string $mensaje, string $tipo = 'warning'): RedirectResponse
     {
+        // Queda en storage/logs/laravel.log para saber por qué no entró alguien
+        \Illuminate\Support\Facades\Log::notice('Inicio con Google/Facebook rechazado: ' . $mensaje, ['ip' => request()->ip()]);
+
         return redirect()->route('login')->with('aviso', [$tipo, $mensaje]);
     }
 }

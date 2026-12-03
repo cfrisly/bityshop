@@ -889,5 +889,6 @@
     "Cancelaste el inicio de sesión con Facebook.": "You cancelled signing in with Facebook.",
     "Facebook no respondió. Vuelve a intentarlo en un momento.": "Facebook did not respond. Please try again in a moment.",
     "Tu cuenta de Facebook no compartió un correo. Inicia sesión con Google o con tu correo.": "Your Facebook account did not share an email. Sign in with Google or with your email.",
-    "Este correo ya está enlazado con otra cuenta de :red.": "This email is already linked to another :red account."
+    "Este correo ya está enlazado con otra cuenta de :red.": "This email is already linked to another :red account.",
+    "o continúa con": "or continue with"
 }
