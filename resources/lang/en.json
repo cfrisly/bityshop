@@ -890,5 +890,16 @@
     "Facebook no respondió. Vuelve a intentarlo en un momento.": "Facebook did not respond. Please try again in a moment.",
     "Tu cuenta de Facebook no compartió un correo. Inicia sesión con Google o con tu correo.": "Your Facebook account did not share an email. Sign in with Google or with your email.",
     "Este correo ya está enlazado con otra cuenta de :red.": "This email is already linked to another :red account.",
-    "o continúa con": "or continue with"
+    "o continúa con": "or continue with",
+    "Correo": "Email",
+    "Rol": "Role",
+    "Empleado": "Employee",
+    "Sin cuenta": "No account",
+    "Compró sin crear cuenta": "Bought without an account",
+    "Cuenta desactivada": "Account disabled",
+    "sin correo": "no email",
+    "Superusuario": "Superuser",
+    "Gerente": "Manager",
+    "Auxiliar": "Assistant",
+    "Analista": "Analyst"
 }

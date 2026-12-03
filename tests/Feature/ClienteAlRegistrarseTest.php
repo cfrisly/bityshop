@@ -56,4 +56,28 @@ class ClienteAlRegistrarseTest extends TestCase
         $this->assertNull($admin->fresh()->customer_id);
         $this->assertSame(1, Customer::count());
     }
+
+    #[Test]
+    public function en_admin_clientes_se_ve_el_correo_y_si_es_cliente_o_empleado(): void
+    {
+        \App\Support\Superusuario::sincronizar();
+        $jefe = User::create(['name' => 'Jefa Tienda', 'email' => 'jefa@example.com', 'password' => bcrypt('x12345678'), 'type' => 'admin']);
+        $jefe->assignRole(\App\Support\Superusuario::ROL);
+        \App\Support\ClienteDeUsuario::asegurar($jefe);
+        $ana = User::create(['name' => 'Ana Cliente', 'email' => 'ana.cliente@example.com', 'password' => bcrypt('x12345678')]);
+        $ana->forceFill(['google_id' => 'g9'])->save();
+        Customer::create(['type' => 'individual', 'email' => 'invitado@example.com', 'firstname' => 'Invi', 'lastname' => 'Tado']);
+        \App\Support\RolDeCliente::olvidar();
+
+        $this->actingAs($jefe->fresh())->get(route('appshell.customer.index'))
+            ->assertOk()
+            ->assertSee('ana.cliente@example.com')
+            ->assertSee('jefa@example.com')
+            ->assertSee('invitado@example.com')
+            ->assertSee('Cliente')
+            ->assertSee('Empleado')
+            ->assertSee('Superusuario')
+            ->assertSee('Sin cuenta')
+            ->assertSee('Google');
+    }
 }
