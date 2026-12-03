@@ -80,4 +80,23 @@ class ClienteAlRegistrarseTest extends TestCase
             ->assertSee('Sin cuenta')
             ->assertSee('Google');
     }
+
+    #[Test]
+    public function en_el_detalle_del_cliente_se_ve_su_correo_y_su_rol(): void
+    {
+        \App\Support\Superusuario::sincronizar();
+        $jefe = User::create(['name' => 'Jefa', 'email' => 'jefa@example.com', 'password' => bcrypt('x12345678'), 'type' => 'admin']);
+        $jefe->assignRole(\App\Support\Superusuario::ROL);
+        $ana = User::create(['name' => 'Ana Cliente', 'email' => 'ana.cliente@example.com', 'password' => bcrypt('x12345678')]);
+        $ana->forceFill(['facebook_id' => 'f1', 'email_verified_at' => now()])->save();
+        \App\Support\RolDeCliente::olvidar();
+
+        $this->actingAs($jefe->fresh())->get(route('appshell.customer.show', $ana->fresh()->customer_id))
+            ->assertOk()
+            ->assertSee('Contacto y cuenta')
+            ->assertSee('mailto:ana.cliente@example.com', false)
+            ->assertSee('Cliente')
+            ->assertSee('Facebook')
+            ->assertSee(route('appshell.user.show', $ana));
+    }
 }

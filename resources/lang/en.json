@@ -901,5 +901,14 @@
     "Superusuario": "Superuser",
     "Gerente": "Manager",
     "Auxiliar": "Assistant",
-    "Analista": "Analyst"
+    "Analista": "Analyst",
+    "Contacto y cuenta": "Contact and account",
+    "NIT": "Tax ID",
+    "Entra con": "Signs in with",
+    "Correo verificado": "Email verified",
+    "Sí": "Yes",
+    "Todavía no": "Not yet",
+    "Último acceso": "Last login",
+    "nunca": "never",
+    "Cuenta de usuario": "User account"
 }
