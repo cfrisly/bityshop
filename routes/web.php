@@ -111,6 +111,8 @@ Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['au
    // Cuentas bancarias: solo con los permisos "bank accounts" (rol gerente)
    Route::resource('personal-coupon', \App\Http\Controllers\Admin\PersonalCouponController::class)->only(['index', 'create', 'store', 'show']);
    Route::resource('bank-account', \App\Http\Controllers\Admin\BankAccountController::class)->except('show');
+   // Vendedores: permisos "sellers" (Superusuario y Admin)
+   Route::resource('seller', \App\Http\Controllers\Admin\SellerController::class)->only(['index', 'create', 'store', 'edit', 'update']);
 });
 
 // Correo por Gmail con tokens (OAuth): solo el superusuario (ver GoogleMailController)

@@ -45,6 +45,9 @@ class RolDeCliente
         }
 
         $html = '<span class="badge bg-success">' . e(__('Cliente')) . '</span>';
+        if ($user->roles->contains('name', \App\Models\Seller::ROL)) {
+            $html .= ' <span class="badge bg-info text-dark">' . e(__('Vendedor')) . '</span>';
+        }
         if (!$user->is_active) {
             $html .= ' <span class="badge bg-secondary">' . e(__('Cuenta desactivada')) . '</span>';
         }

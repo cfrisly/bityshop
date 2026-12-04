@@ -117,6 +117,13 @@ class AppServiceProvider extends ServiceProvider
         // Menú del admin: Configuración → Logos de temporada
         $this->app->booted(function () {
             $menu = \Konekt\Menu\Facades\Menu::get('appshell');
+            // CRM → Vendedores (debajo de Clientes)
+            if ($menu && $crm = $menu->getItem('crm_group')) {
+                $crm->addSubItem('sellers', __('Vendedores'), ['route' => 'tienda.admin.seller.index'])
+                    ->data('icon', 'user-check')
+                    ->activateOnUrls('/admin/seller*')
+                    ->allowIfUserCan('list sellers');
+            }
             if ($menu && $shop = $menu->getItem('shop')) {
                 $shop->addSubItem('gift_cards', __('Tarjetas de regalo'), ['route' => 'tienda.admin.gift-card.index'])
                     ->data('icon', 'promotion')
