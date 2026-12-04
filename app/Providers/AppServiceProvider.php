@@ -69,6 +69,17 @@ class AppServiceProvider extends ServiceProvider
         // Admin → Clientes con buscador (nombre, correo, teléfono, NIT y rango de fechas)
         $this->app->bind(\Konekt\AppShell\Http\Controllers\CustomerController::class, \App\Http\Controllers\Admin\CustomerController::class);
 
+        // Compras del cliente (Admin → Clientes → detalle): cada pedido completado cuenta como compra
+        $this->app->booted(function () {
+            $pedido = \Vanilo\Order\Models\OrderProxy::modelClass();
+            \Illuminate\Support\Facades\Event::listen('eloquent.saved: ' . $pedido, function ($order) {
+                if ($order->wasRecentlyCreated || $order->wasChanged(['status', 'customer_id', 'user_id'])) {
+                    rescue(fn () => \App\Support\ComprasDeCliente::sincronizar($order));
+                }
+            });
+            \Illuminate\Support\Facades\Event::listen('eloquent.deleted: ' . $pedido, fn ($order) => rescue(fn () => \App\Support\ComprasDeCliente::sincronizar($order, true)));
+        });
+
         // Historial de usuarios y clientes (quién cambió qué y cuándo) e inicios de sesión
         $this->app->booted(function () {
             foreach ([\App\User::class, \Konekt\Customer\Models\CustomerProxy::modelClass()] as $modelo) {

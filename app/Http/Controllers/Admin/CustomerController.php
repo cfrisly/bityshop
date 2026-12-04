@@ -41,6 +41,27 @@ class CustomerController extends Base
         ]));
     }
 
+    /**
+     * Detalle del cliente: la gráfica «Compras» abre desde su primera compra (antes solo
+     * mostraba el mes actual y parecía vacía) y abajo se listan todos sus pedidos.
+     */
+    public function show(Request $request, \Konekt\Customer\Contracts\Customer $customer): \Illuminate\Contracts\View\View
+    {
+        if (!$request->filled('start_date') || !$request->filled('end_date')) {
+            $primera = $customer->purchases()->min('purchase_date');
+            $desde = $primera ? Carbon::parse($primera)->startOfMonth() : now()->startOfMonth();
+            $hasta = now()->endOfMonth();
+            $request->merge(['start_date' => $desde->toDateString(), 'end_date' => $hasta->toDateString()]);
+            if (!$request->filled('resolution') && $desde->diffInDays($hasta) > 62) {
+                $request->merge(['resolution' => 'monthly']);
+            }
+        }
+
+        return parent::show($request, $customer)->with([
+            'pedidos' => \App\Support\ComprasDeCliente::pedidos($customer)->limit(100)->get(),
+        ]);
+    }
+
     public static function filtrar(Builder $consulta, string $buscar, ?Carbon $desde, ?Carbon $hasta, ?string $estado): Builder
     {
         foreach (array_slice(preg_split('/\s+/u', $buscar, -1, PREG_SPLIT_NO_EMPTY), 0, 5) as $palabra) {

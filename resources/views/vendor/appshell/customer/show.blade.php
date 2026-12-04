@@ -138,6 +138,55 @@
         </x-slot:actions>
 
         <div id="purchasesChart" style="height:350px"></div>
+        <p class="small text-muted mb-0">{{ __('Cuenta como compra cada pedido completado.') }}</p>
+    </x-appshell::card>
+
+    {{-- Agregado por la tienda: todos los pedidos del cliente (también pendientes y cancelados) --}}
+    <x-appshell::card>
+        <x-slot:title>
+            {{ __('Pedidos') }} <span class="badge bg-secondary">{{ $pedidos->count() }}</span>
+        </x-slot:title>
+
+        @if ($pedidos->isEmpty())
+            <p class="text-muted mb-0">{{ __('Este cliente todavía no ha hecho pedidos.') }}</p>
+        @else
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>{{ __('Pedido') }}</th>
+                            <th>{{ __('Fecha') }}</th>
+                            <th>{{ __('Estado') }}</th>
+                            <th class="text-end">{{ __('Total') }}</th>
+                            <th>{{ __('Forma de pago') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($pedidos as $pedido)
+                            @php($estadoPedido = $pedido->status->value())
+                            <tr>
+                                <td>
+                                    @can('view orders')
+                                        <a href="{{ route('vanilo.admin.order.show', $pedido) }}">{{ $pedido->number }}</a>
+                                    @else
+                                        {{ $pedido->number }}
+                                    @endcan
+                                </td>
+                                <td class="text-nowrap">{{ ($pedido->ordered_at ?? $pedido->created_at)?->format('d/m/Y H:i') }}</td>
+                                <td>
+                                    <span class="badge bg-{{ ['completed' => 'success', 'cancelled' => 'secondary', 'pending' => 'warning', 'processing' => 'info'][$estadoPedido] ?? 'light' }}">{{ __($pedido->status->label()) }}</span>
+                                </td>
+                                <td class="text-end text-nowrap {{ $estadoPedido === 'cancelled' ? 'text-muted text-decoration-line-through' : '' }}">{{ format_price($pedido->total()) }}</td>
+                                <td class="small">{{ \App\Support\Pagos::metodoDe($pedido)?->getName() ?? '—' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            @if ($pedidos->count() >= 100)
+                <p class="small text-muted mt-2 mb-0">{{ __('Se muestran los últimos 100 pedidos.') }}</p>
+            @endif
+        @endif
     </x-appshell::card>
 
     @include('appshell::address._index', ['addresses' => $customer->addresses, 'of' => $customer])

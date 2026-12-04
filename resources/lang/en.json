@@ -956,5 +956,9 @@
     "Correo y contraseña": "Email and password",
     "Usuario #:id": "User #:id",
     ":n cliente": ":n customer",
-    ":n clientes": ":n customers"
+    ":n clientes": ":n customers",
+    "Cuenta como compra cada pedido completado.": "Each completed order counts as a purchase.",
+    "Este cliente todavía no ha hecho pedidos.": "This customer has no orders yet.",
+    "Total": "Total",
+    "Se muestran los últimos 100 pedidos.": "Showing the last 100 orders."
 }
