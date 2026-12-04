@@ -66,6 +66,9 @@ class AppServiceProvider extends ServiceProvider
                 ->salutation(__('El equipo de :tienda', ['tienda' => $tienda]));
         });
 
+        // Admin → Clientes con buscador (nombre, correo, teléfono, NIT y rango de fechas)
+        $this->app->bind(\Konekt\AppShell\Http\Controllers\CustomerController::class, \App\Http\Controllers\Admin\CustomerController::class);
+
         // Historial de usuarios y clientes (quién cambió qué y cuándo) e inicios de sesión
         $this->app->booted(function () {
             foreach ([\App\User::class, \Konekt\Customer\Models\CustomerProxy::modelClass()] as $modelo) {
