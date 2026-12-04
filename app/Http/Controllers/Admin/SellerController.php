@@ -4,88 +4,41 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Seller;
-use App\Notifications\BienvenidaVendedor;
+use App\Notifications\SolicitudVendedor;
 use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Admin → CRM → Vendedores. Permisos «sellers» (por ahora solo Superusuario y Admin).
- * Alta: con un correo nuevo se crea su cuenta y le llega un correo para crear su contraseña;
- * con el correo de un cliente que ya existe, esa misma cuenta pasa a ser también vendedor.
+ * Los clientes piden ser vendedores desde Mi cuenta; aquí se aprueban o rechazan.
+ * Al aprobar, la cuenta recibe el rol «vendedor» y se le habilita «Mi negocio».
  */
 class SellerController extends Controller
 {
     public function index(Request $request)
     {
+        $conteo = Seller::query()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $estado = $request->query('estado');
+        if (!array_key_exists((string) $estado, Seller::ESTADOS)) {
+            $estado = ($conteo[Seller::PENDIENTE] ?? 0) > 0 ? Seller::PENDIENTE : Seller::APROBADO;
+        }
+
         $buscar = trim((string) $request->query('buscar', ''));
-        $consulta = Seller::with(['user', 'creador'])->orderByDesc('created_at')->orderByDesc('id');
+        $consulta = Seller::with(['user', 'revisor'])->where('status', $estado)
+            ->orderByDesc($estado === Seller::PENDIENTE ? 'updated_at' : 'reviewed_at')->orderByDesc('id');
         if ($buscar !== '') {
             $like = '%' . addcslashes($buscar, '%_\\') . '%';
             $consulta->where(fn ($q) => $q->where('business_name', 'like', $like)->orWhere('phone', 'like', $like)->orWhere('tax_nr', 'like', $like)
                 ->orWhereIn('user_id', User::query()->where('name', 'like', $like)->orWhere('email', 'like', $like)->select('id')));
         }
 
-        return view('admin.seller.index', ['vendedores' => $consulta->paginate(50)->withQueryString(), 'buscar' => $buscar]);
-    }
-
-    public function create()
-    {
-        return view('admin.seller.create', ['vendedor' => new Seller(['is_active' => true]), 'usuario' => new User()]);
-    }
-
-    public function store(Request $request)
-    {
-        $datos = $this->validar($request, [
-            'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email', 'max:191'],
+        return view('admin.seller.index', [
+            'vendedores' => $consulta->paginate(50)->withQueryString(),
+            'buscar' => $buscar,
+            'estado' => $estado,
+            'conteo' => $conteo,
         ]);
-        $persona = ['name' => $datos['name'], 'email' => $datos['email']];
-        unset($datos['name'], $datos['email']);
-        $email = mb_strtolower(trim($persona['email']));
-
-        $existente = User::withTrashed()->whereRaw('LOWER(email) = ?', [$email])->first();
-        if ($existente?->trashed()) {
-            throw ValidationException::withMessages(['email' => __('Ese correo es de una cuenta eliminada. Restáurala en Usuarios o usa otro correo.')]);
-        }
-        if ($existente?->type?->isAdmin()) {
-            throw ValidationException::withMessages(['email' => __('Ese correo es de un empleado de la tienda. Usa otro correo para el vendedor.')]);
-        }
-        if ($existente && Seller::where('user_id', $existente->id)->exists()) {
-            throw ValidationException::withMessages(['email' => __('Esa cuenta ya es vendedor.')]);
-        }
-
-        [$vendedor, $usuario] = DB::transaction(function () use ($existente, $persona, $email, $datos, $request) {
-            $usuario = $existente ?? User::create([
-                'name' => $persona['name'],
-                'email' => $email,
-                'password' => bcrypt(Str::random(40)), // nadie la conoce: el vendedor crea la suya con el enlace del correo
-                'type' => 'client',
-                'is_active' => true,
-            ]);
-            if (!$usuario->hasRole(Seller::ROL)) {
-                $usuario->syncRoles(...$usuario->roles()->pluck('name')->push(Seller::ROL)->unique()->all());
-            }
-            $vendedor = Seller::create($datos + [
-                'user_id' => $usuario->id,
-                'created_by' => $request->user()->id,
-                'updated_by' => $request->user()->id,
-            ]);
-
-            return [$vendedor, $usuario];
-        });
-
-        try {
-            $usuario->notify(new BienvenidaVendedor($vendedor->business_name, $existente === null));
-            flash()->success(__('Vendedor «:negocio» dado de alta. Le enviamos un correo a :correo.', ['negocio' => $vendedor->business_name, 'correo' => $usuario->email]));
-        } catch (\Throwable $e) {
-            report($e);
-            flash()->warning(__('Vendedor «:negocio» dado de alta, pero no se pudo enviar el correo. Puede crear su contraseña con «¿Olvidaste tu contraseña?».', ['negocio' => $vendedor->business_name]));
-        }
-
-        return redirect()->route('tienda.admin.seller.index');
     }
 
     public function edit(Seller $seller)
@@ -95,28 +48,86 @@ class SellerController extends Controller
 
     public function update(Request $request, Seller $seller)
     {
-        $seller->update($this->validar($request) + ['updated_by' => $request->user()->id]);
-        flash()->success(__('Vendedor «:negocio» actualizado.', ['negocio' => $seller->business_name]));
-
-        return redirect()->route('tienda.admin.seller.index');
-    }
-
-    private function validar(Request $request, array $extra = []): array
-    {
-        $data = $request->validate($extra + [
+        $datos = $request->validate([
             'business_name' => ['required', 'string', 'max:150'],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+()\- ]+$/'],
             'tax_nr' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:1000'],
             'notes' => ['nullable', 'string', 'max:500'],
         ], [
             'phone.regex' => __('El teléfono solo puede tener números, espacios, guiones, paréntesis y +.'),
         ], [
-            'name' => __('nombre de la persona'), 'email' => __('correo'), 'business_name' => __('nombre del negocio'),
-            'phone' => __('teléfono'), 'tax_nr' => __('NIT'), 'address' => __('dirección'), 'notes' => __('notas'),
+            'business_name' => __('nombre del negocio'), 'phone' => __('teléfono'), 'tax_nr' => __('NIT'),
+            'address' => __('dirección'), 'description' => __('qué quiere vender'), 'notes' => __('notas'),
         ]);
-        $data['is_active'] = $request->boolean('is_active');
+        // Activo/pausado solo aplica a vendedores aprobados
+        if ($seller->aprobado()) {
+            $datos['is_active'] = $request->boolean('is_active');
+        }
+        $seller->update($datos + ['updated_by' => $request->user()->id]);
+        flash()->success(__('Vendedor «:negocio» actualizado.', ['negocio' => $seller->business_name]));
 
-        return $data;
+        return redirect()->route('tienda.admin.seller.index', ['estado' => $seller->status]);
+    }
+
+    public function approve(Request $request, Seller $seller)
+    {
+        if (!$seller->pendiente()) {
+            flash()->warning(__('Esa solicitud ya fue revisada.'));
+
+            return redirect()->route('tienda.admin.seller.index', ['estado' => $seller->status]);
+        }
+        $usuario = $seller->user;
+        if (!$usuario || $usuario->type?->isAdmin()) {
+            flash()->error(__('Esa solicitud no tiene una cuenta de cliente válida.'));
+
+            return redirect()->route('tienda.admin.seller.index');
+        }
+
+        DB::transaction(function () use ($seller, $usuario, $request) {
+            $seller->forceFill([
+                'status' => Seller::APROBADO, 'is_active' => true,
+                'reviewed_at' => now(), 'reviewed_by' => $request->user()->id, 'rejection_reason' => null,
+                'updated_by' => $request->user()->id,
+            ])->save();
+            if (!$usuario->hasRole(Seller::ROL)) {
+                $usuario->syncRoles(...$usuario->roles()->pluck('name')->push(Seller::ROL)->unique()->all());
+            }
+        });
+        $this->avisar($seller, 'aprobada');
+        flash()->success(__('Aprobado: «:negocio» ya es vendedor. Le avisamos por correo a :correo.', ['negocio' => $seller->business_name, 'correo' => $usuario->email]));
+
+        return redirect()->route('tienda.admin.seller.index', ['estado' => Seller::PENDIENTE]);
+    }
+
+    public function reject(Request $request, Seller $seller)
+    {
+        $motivo = $request->validate(['rejection_reason' => ['required', 'string', 'min:5', 'max:500']], [], ['rejection_reason' => __('motivo')])['rejection_reason'];
+        if (!$seller->pendiente()) {
+            flash()->warning(__('Esa solicitud ya fue revisada.'));
+
+            return redirect()->route('tienda.admin.seller.index', ['estado' => $seller->status]);
+        }
+
+        $seller->forceFill([
+            'status' => Seller::RECHAZADO, 'is_active' => false,
+            'reviewed_at' => now(), 'reviewed_by' => $request->user()->id, 'rejection_reason' => $motivo,
+            'updated_by' => $request->user()->id,
+        ])->save();
+        $this->avisar($seller, 'rechazada');
+        flash()->info(__('Solicitud de «:negocio» rechazada. Le avisamos por correo.', ['negocio' => $seller->business_name]));
+
+        return redirect()->route('tienda.admin.seller.index', ['estado' => Seller::PENDIENTE]);
+    }
+
+    private function avisar(Seller $seller, string $tipo): void
+    {
+        try {
+            $seller->user?->notify(new SolicitudVendedor($seller, $tipo));
+        } catch (\Throwable $e) {
+            report($e);
+            flash()->warning(__('No se pudo enviar el correo al cliente.'));
+        }
     }
 }

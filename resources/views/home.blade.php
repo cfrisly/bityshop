@@ -94,6 +94,20 @@
                             </a>
                         </li>
 
+                        {{-- VENDER EN LA TIENDA (solicitud para ser vendedor / Mi negocio) --}}
+                        @unless (Auth::user()->type?->isAdmin())
+                            @php $miVendedor = \App\Models\Seller::de(Auth::user()); @endphp
+                            <li class="list-group-item">
+                                <a href="{{ route('home', ['section' => 'vender']) }}"
+                                   class="text-decoration-none">
+                                    🏪 {{ $miVendedor?->aprobado() ? __('Mi negocio') : __('Vender en la tienda') }}
+                                    @if ($miVendedor?->pendiente())
+                                        <span class="badge bg-warning text-dark">{{ __('En revisión') }}</span>
+                                    @endif
+                                </a>
+                            </li>
+                        @endunless
+
                         {{-- TARJETAS --}}
                         <li class="list-group-item">
                             <a href="{{ route('home', ['section' => 'cards']) }}"
@@ -700,6 +714,10 @@
                         @include('tarjetas-regalo._comprar', $giftCardForm)
                     </div>
                 </div>
+
+            @elseif ($section == 'vender')
+
+                @include('home._vender', ['vendedor' => \App\Models\Seller::de(Auth::user())])
 
             @elseif ($section == 'cards')
 

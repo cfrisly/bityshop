@@ -42,6 +42,8 @@ Route::get('/search/sugerencias', 'ProductController@suggest')->middleware('thro
 
 Route::get('/home', 'HomeController@index')->name('home');
 Route::put('/perfil', 'HomeController@updateProfile')->name('profile.update');
+// Mi cuenta → Vender en la tienda: solicitud para ser vendedor
+Route::post('/vender/solicitud', 'SolicitudVendedorController@store')->middleware('throttle:5,1')->name('seller.request');
 Route::get('/perfil/correo/{id}/{hash}', 'EmailChangeController@confirmar')->name('email.change.confirm');
 Route::post('/perfil/correo/cancelar', 'EmailChangeController@cancelar')->name('email.change.cancel');
 
@@ -112,7 +114,7 @@ Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['au
    Route::resource('personal-coupon', \App\Http\Controllers\Admin\PersonalCouponController::class)->only(['index', 'create', 'store', 'show']);
    Route::resource('bank-account', \App\Http\Controllers\Admin\BankAccountController::class)->except('show');
    // Vendedores: permisos "sellers" (Superusuario y Admin)
-   Route::resource('seller', \App\Http\Controllers\Admin\SellerController::class)->only(['index', 'create', 'store', 'edit', 'update']);
+   Route::resource('seller', \App\Http\Controllers\Admin\SellerController::class)->only(['index', 'edit', 'update']);
 });
 
 // Correo por Gmail con tokens (OAuth): solo el superusuario (ver GoogleMailController)
@@ -135,5 +137,7 @@ Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['au
    Route::post('personal-coupon/{personal_coupon}/autorizar', [\App\Http\Controllers\Admin\PersonalCouponController::class, 'approve'])->middleware('acl:approve personal coupons')->name('personal-coupon.approve');
    Route::post('personal-coupon/{personal_coupon}/rechazar', [\App\Http\Controllers\Admin\PersonalCouponController::class, 'reject'])->middleware('acl:approve personal coupons')->name('personal-coupon.reject');
    Route::post('personal-coupon/{personal_coupon}/cancelar', [\App\Http\Controllers\Admin\PersonalCouponController::class, 'cancel'])->middleware('acl:edit personal coupons')->name('personal-coupon.cancel');
+   Route::post('seller/{seller}/aprobar', [\App\Http\Controllers\Admin\SellerController::class, 'approve'])->middleware('acl:edit sellers')->name('seller.approve');
+   Route::post('seller/{seller}/rechazar', [\App\Http\Controllers\Admin\SellerController::class, 'reject'])->middleware('acl:edit sellers')->name('seller.reject');
    Route::post('gift-card/{gift_card}/anular', [\App\Http\Controllers\Admin\GiftCardController::class, 'cancel'])->middleware('acl:edit gift cards')->name('gift-card.cancel');
 });
