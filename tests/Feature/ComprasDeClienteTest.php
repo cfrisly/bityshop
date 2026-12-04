@@ -80,6 +80,8 @@ class ComprasDeClienteTest extends TestCase
         $this->assertSame(1, $r->viewData('purchasesCount'));
         $this->assertSame(3, $r->viewData('pedidos')->count());
         $r->assertSee('C-1')->assertSee('X-1')->assertSee('P-1')->assertSee('Pedidos');
+        // La gráfica de compras sí llega a la página (AppShell la ponía en una sección que el diseño no imprime)
+        $r->assertSee('echarts.min.js', false)->assertSee("getElementById('purchasesChart')", false);
         $this->assertSame('2026-08-01', $r->viewData('period')->start->toDateString());
     }
 
