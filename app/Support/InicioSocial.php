@@ -28,6 +28,7 @@ class InicioSocial
     public static function entrar(Request $request, string $campo, string $red, string $id, string $correo, ?string $nombre, bool $recordar = false): RedirectResponse
     {
         $correo = mb_strtolower(trim($correo));
+        Historial::$metodo = $red; // el historial anota "con Google" / "con Facebook"
         $nombre = trim((string) $nombre) ?: Str::before($correo, '@');
 
         $user = User::where($campo, $id)->first()

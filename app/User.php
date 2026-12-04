@@ -60,6 +60,17 @@ class User extends \Konekt\AppShell\Models\User implements MustVerifyEmail
         });
     }
 
+    /** Roles cambiados desde el panel: queda en el historial (antes → después) */
+    public function syncRoles(string|int|\Konekt\Acl\Contracts\Role ...$roles): static
+    {
+        $antes = $this->roles()->pluck('name')->all();
+        parent::syncRoles(...$roles);
+        $this->unsetRelation('roles');
+        \App\Support\Historial::roles($this, $antes, $this->roles()->pluck('name')->all());
+
+        return $this;
+    }
+
     public function orders(){
         return $this->hasMany(
             \Vanilo\Order\Models\OrderProxy::modelClass(),

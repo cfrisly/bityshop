@@ -66,6 +66,18 @@ class AppServiceProvider extends ServiceProvider
                 ->salutation(__('El equipo de :tienda', ['tienda' => $tienda]));
         });
 
+        // Historial de usuarios y clientes (quién cambió qué y cuándo) e inicios de sesión
+        $this->app->booted(function () {
+            foreach ([\App\User::class, \Konekt\Customer\Models\CustomerProxy::modelClass()] as $modelo) {
+                \Illuminate\Support\Facades\Event::listen('eloquent.created: ' . $modelo, fn ($m) => \App\Support\Historial::alCrear($m));
+                \Illuminate\Support\Facades\Event::listen('eloquent.updated: ' . $modelo, fn ($m) => \App\Support\Historial::alActualizar($m));
+                \Illuminate\Support\Facades\Event::listen('eloquent.deleted: ' . $modelo, fn ($m) => \App\Support\Historial::alEliminar($m));
+                \Illuminate\Support\Facades\Event::listen('eloquent.restored: ' . $modelo, fn ($m) => \App\Support\Historial::alRestaurar($m));
+            }
+        });
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, fn ($e) => \App\Support\Historial::inicioSesion($e->user, $e->remember && !request()->routeIs('login', 'login.*')));
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Failed::class, fn ($e) => $e->user ? \App\Support\Historial::inicioFallido($e->user) : null);
+
         // Tarjetas de regalo: se activan al completar el pedido y se cancelan/devuelven al cancelarlo
         // Pedido completado: los pagos pendientes (transferencia, contra entrega) quedan como Pagados
         \Illuminate\Support\Facades\Event::listen(\Vanilo\Order\Events\OrderWasCompleted::class, fn ($e) => \App\Support\Pagos::marcarPagados($e->getOrder()));

@@ -141,6 +141,14 @@
     </x-appshell::card>
 
     @include('appshell::address._index', ['addresses' => $customer->addresses, 'of' => $customer])
+
+    {{-- Agregado por la tienda: historial del cliente y de su cuenta --}}
+    @include('admin.historial._tabla', [
+        'historial' => \App\Support\Historial::de($cuenta?->id, $customer->id),
+        'editar' => auth()->user()->can('edit customers')
+            ? '<a class="btn btn-sm btn-outline-primary" href="' . e(route('appshell.customer.edit', $customer)) . '">' . e(__('Corregir datos')) . '</a>'
+            : null,
+    ])
 @stop
 
 @section('scripts')
