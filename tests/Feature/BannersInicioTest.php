@@ -133,6 +133,44 @@ class BannersInicioTest extends TestCase
     }
 
     #[Test]
+    public function si_la_cache_de_categorias_esta_danada_se_vuelve_a_armar()
+    {
+        $taxonomia = TaxonomyProxy::create(['name' => 'Tecnología']);
+        TaxonProxy::create(['taxonomy_id' => $taxonomia->id, 'name' => 'Tablets', 'is_active' => true]);
+        $this->banner(['titulo' => 'Viaja con estilo']);
+        \Illuminate\Support\Facades\Cache::put('portada.categorias.' . app()->getLocale(), ['dañado'], 600);
+
+        $this->get('/')->assertOk()->assertSee('id="portadaCarrusel"', false)->assertSee('id="portada-categorias"', false)->assertSee('Tablets');
+    }
+
+    #[Test]
+    public function si_el_carrusel_falla_la_pagina_de_inicio_sigue_mostrando_los_productos()
+    {
+        \Illuminate\Support\Facades\Schema::drop('banners');
+
+        $this->get('/')->assertOk()->assertSee('id="categoriesMenu"', false)->assertDontSee('id="portadaCarrusel"', false);
+    }
+
+    #[Test]
+    public function las_fotos_de_las_categorias_salen_de_sus_productos_en_pocas_consultas()
+    {
+        $taxonomia = TaxonomyProxy::create(['name' => 'Tecnología']);
+        $raices = collect(range(1, 6))->map(fn ($i) => TaxonProxy::create(['taxonomy_id' => $taxonomia->id, 'name' => "Categoría $i", 'is_active' => true]));
+        $hija = TaxonProxy::create(['taxonomy_id' => $taxonomia->id, 'name' => 'Subcategoría', 'parent_id' => $raices[0]->id, 'is_active' => true]);
+        $producto = \Vanilo\Product\Models\ProductProxy::create(['name' => 'Tablet', 'sku' => 'TAB-1', 'price' => 100, 'state' => 'active']);
+        $producto->addMedia(UploadedFile::fake()->image('tablet.jpg', 400, 400))->toMediaCollection();
+        $producto->addTaxon($hija);
+
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        $categorias = \App\Support\Portada::categorias();
+        $consultas = count(\Illuminate\Support\Facades\DB::getQueryLog());
+
+        $this->assertLessThanOrEqual(6, $consultas, 'no debe hacer consultas por cada categoría');
+        $this->assertSame($producto->fresh()->getThumbnailUrl(), $categorias->firstWhere('nombre', 'Categoría 1')->imagen, 'usa la foto de un producto de la subcategoría');
+        $this->assertNull($categorias->firstWhere('nombre', 'Categoría 2')->imagen);
+    }
+
+    #[Test]
     public function sin_banners_la_pagina_de_inicio_sigue_funcionando()
     {
         $this->get('/')->assertOk()->assertDontSee('id="portadaCarrusel"', false);

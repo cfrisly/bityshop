@@ -1,12 +1,8 @@
 {{-- Página de inicio: carrusel principal, banners laterales y carrusel de categorías (Admin → Tienda → Banners de inicio) --}}
 @php
-    [$principales, $laterales] = \App\Models\Banner::portada();
-    $categoriasPortada = \App\Support\Portada::categorias();
-    // Sin banners subidos todavía: el carrusel y los laterales se arman solos con productos
-    $productosCarrusel = ($principales->isEmpty() || $laterales->isEmpty()) ? \App\Support\Portada::productosParaCarrusel() : collect();
-    $diapositivas = $principales->isNotEmpty() ? $principales : $productosCarrusel;
-    $lateralesAuto = ($laterales->isEmpty() && $productosCarrusel->isNotEmpty()) ? \App\Support\Portada::lateralesAutomaticos($productosCarrusel) : collect();
-    $hayLaterales = $laterales->isNotEmpty() || $lateralesAuto->isNotEmpty();
+    // Si algo falla al armar el carrusel, se anota en el log y la tienda sigue mostrando los productos
+    $portadaDatos = \App\Support\Portada::datos();
+    extract($portadaDatos ?? []);
 @endphp
 
 @once
@@ -78,6 +74,8 @@
 </style>
 @endonce
 
+@if ($portadaDatos)
+
 @if ($diapositivas->isNotEmpty() || $hayLaterales)
     <div class="row g-3 mb-4" id="portada-banners">
         @if ($diapositivas->isNotEmpty())
@@ -96,10 +94,10 @@
                                 @if ($d instanceof \App\Models\Banner)
                                     @if ($d->enlace)
                                         <a href="{{ $d->enlace }}" @if($d->esExterno()) target="_blank" rel="noopener" @endif>
-                                            <img src="{{ $d->url() }}" alt="{{ $d->titulo }}" @if($i > 0) loading="lazy" @endif>
+                                            <img src="{{ $d->url() }}" alt="{{ $d->titulo }}" @if($i > 0) loading="lazy" decoding="async" @else fetchpriority="high" @endif>
                                         </a>
                                     @else
-                                        <img src="{{ $d->url() }}" alt="{{ $d->titulo }}" @if($i > 0) loading="lazy" @endif>
+                                        <img src="{{ $d->url() }}" alt="{{ $d->titulo }}" @if($i > 0) loading="lazy" decoding="async" @else fetchpriority="high" @endif>
                                     @endif
                                 @else
                                     @php($descuento = $d->original_price > $d->price ? (int) round(100 * ($d->original_price - $d->price) / $d->original_price) : 0)
@@ -110,7 +108,7 @@
                                             <div class="portada-auto-precio">{{ format_price($d->price) }}@if($descuento)<s>{{ format_price($d->original_price) }}</s>@endif</div>
                                             <span class="portada-boton">{{ __('Clic aquí') }}</span>
                                         </div>
-                                        <div class="portada-auto-foto"><img src="{{ $d->getImageUrl('medium') }}" alt="{{ $d->name }}" @if($i > 0) loading="lazy" @endif></div>
+                                        <div class="portada-auto-foto"><img src="{{ $d->getImageUrl('medium') }}" alt="{{ $d->name }}" @if($i > 0) loading="lazy" decoding="async" @else fetchpriority="high" @endif></div>
                                     </a>
                                 @endif
                             </div>
@@ -145,7 +143,7 @@
                                 <span class="portada-boton">{{ __('Clic aquí') }}</span>
                             </div>
                             @if ($l->producto)
-                                <div class="foto"><img src="{{ $l->producto->getImageUrl('medium') }}" alt="" loading="lazy"></div>
+                                <div class="foto"><img src="{{ $l->producto->getImageUrl('medium') }}" alt="" decoding="async"></div>
                             @endif
                         </a>
                     @endforeach
@@ -163,7 +161,7 @@
                 <a class="portada-categoria" href="{{ $c->url }}">
                     <div class="portada-circulo">
                         @if ($c->imagen)
-                            <img src="{{ $c->imagen }}" alt="" loading="lazy">
+                            <img src="{{ $c->imagen }}" alt="" loading="lazy" decoding="async" width="88" height="88">
                         @else
                             <span>{{ $c->inicial }}</span>
                         @endif
@@ -191,4 +189,5 @@
             actualizar();
         })();
     </script>
+@endif
 @endif

@@ -77,6 +77,10 @@ class Logo extends Model
 
         try {
             $logo = static::actual();
+            // Si se borró el archivo, la tienda muestra el nombre en vez de una imagen rota
+            if ($logo && !Storage::disk('public')->exists($logo->imagen)) {
+                $logo = null;
+            }
         } catch (\Illuminate\Database\QueryException $e) {
             $logo = null;
         }
