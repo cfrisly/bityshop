@@ -24,7 +24,17 @@
 @stop
 
 @section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('product.index') }}">{{ __('Todos los productos') }}</a></li>
+    @if (!empty($portada))
+        <li class="breadcrumb-item">
+            <a href="{{ route('product.index') }}" class="migas-actual" aria-current="page">
+                {{ __('Todos los productos') }}
+                <span class="migas-total">{{ count($products) }}</span>
+            </a>
+            <span class="migas-lema">{{ __('Explora todo el catálogo') }}</span>
+        </li>
+    @else
+        <li class="breadcrumb-item"><a href="{{ route('product.index') }}">{{ __('Todos los productos') }}</a></li>
+    @endif
     @isset($heading)<li class="breadcrumb-item active">{{ $heading }}</li>@endisset
     @if($taxon)
         @include('product._breadcrumbs')

@@ -81,7 +81,7 @@
 @if ($diapositivas->isNotEmpty() || $hayLaterales)
     <div class="row g-3 mb-4" id="portada-banners">
         @if ($diapositivas->isNotEmpty())
-            <div class="{{ $hayLaterales ? 'col-lg-8' : 'col-12' }}">
+            <div class="{{ $hayLaterales ? 'col-lg-8 order-lg-2' : 'col-12' }}">
                 <div id="portadaCarrusel" class="carousel slide portada-principal portada-banner" data-bs-ride="carousel" data-bs-interval="5000" data-bs-touch="true">
                     @if ($diapositivas->count() > 1)
                         <div class="carousel-indicators">
@@ -128,7 +128,7 @@
             </div>
         @endif
         @if ($hayLaterales)
-            <div class="{{ $diapositivas->isNotEmpty() ? 'col-lg-4 portada-col-laterales' : 'col-12' }}">
+            <div class="{{ $diapositivas->isNotEmpty() ? 'col-lg-4 order-lg-1 portada-col-laterales' : 'col-12' }}">
                 <div class="portada-laterales">
                     @foreach ($laterales as $b)
                         @if ($b->enlace)

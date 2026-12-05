@@ -27,7 +27,8 @@
             <div class="container">
                 @yield('categories-menu')
                 <nav aria-label="{{ __('breadcrumb') }}">
-                    <ol class="breadcrumb bg-transparent">
+                    @include('layouts._migas')
+                    <ol class="breadcrumb bg-transparent migas">
                         @yield('breadcrumbs')
                     </ol>
                 </nav>
