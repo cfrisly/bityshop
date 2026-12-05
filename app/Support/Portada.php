@@ -19,6 +19,34 @@ class Portada
         return collect(\Illuminate\Support\Facades\Cache::remember('portada.categorias.' . app()->getLocale(), 600, fn () => self::calcular()->all()));
     }
 
+    /**
+     * Si todavía no se subieron banners, el carrusel se arma solo con productos:
+     * los de mayor descuento (con foto) y, si faltan, los más nuevos. Máximo 5.
+     */
+    public static function productosParaCarrusel(int $max = 5): Collection
+    {
+        $base = fn () => ProductProxy::actives()->where('price', '>', 0)->whereHas('media')->with('media')
+            ->tap(fn ($q) => Existencias::conExistencias($q));
+
+        $ofertas = $base()->whereColumn('original_price', '>', 'price')
+            ->orderByRaw('(original_price - price) / original_price DESC')->limit($max)->get();
+        $nuevos = $base()->whereNotIn('id', $ofertas->pluck('id'))->latest('id')->limit($max - $ofertas->count())->get();
+
+        return $ofertas->concat($nuevos)->values();
+    }
+
+    /** Banners laterales automáticos (si no se subieron): Ofertas y Lo + nuevo, con la foto de un producto */
+    public static function lateralesAutomaticos(Collection $productos): Collection
+    {
+        $oferta = $productos->first(fn ($p) => $p->original_price > $p->price);
+        $nuevo = $productos->reject(fn ($p) => $p === $oferta)->first() ?? $productos->first();
+
+        return collect([
+            (object) ['titulo' => __('Ofertas especiales'), 'texto' => __('Precios bajos por tiempo limitado'), 'url' => route('product.ofertas'), 'producto' => $oferta ?? $nuevo, 'color' => 'rojo'],
+            (object) ['titulo' => __('Lo + nuevo'), 'texto' => __('Recién llegados a la tienda'), 'url' => route('product.nuevo'), 'producto' => $nuevo, 'color' => 'verde'],
+        ]);
+    }
+
     private static function calcular(): Collection
     {
         $raices = MenuCategorias::arbol()->flatMap(fn ($taxonomy) => $taxonomy->raices);

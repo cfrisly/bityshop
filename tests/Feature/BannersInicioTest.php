@@ -106,6 +106,8 @@ class BannersInicioTest extends TestCase
             $this->assertStringNotContainsString('alt="' . $no . '"', $html, $no);
         }
         $this->assertStringContainsString('alt="Lateral uno"', $html);
+        // Va debajo del menú de categorías (donde empiezan los productos), no encima
+        $this->assertGreaterThan(strpos($html, 'id="categoriesMenu"'), strpos($html, 'id="portadaCarrusel"'));
         $this->assertStringContainsString('alt="Lateral dos"', $html);
     }
 

@@ -1,9 +1,6 @@
 @extends('layouts.app')
 
 @section('categories-menu')
-    @if (!empty($portada))
-        @include('product.index._portada')
-    @endif
     <nav class="navbar navbar-expand-lg navbar-light rounded-3 px-2 mb-2" style="background:#e3f4f5;">
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#categoriesMenu" aria-controls="categoriesMenu" aria-expanded="false" aria-label="{{ __('Toggle navigation') }}">
             <span class="navbar-toggler-icon"></span>
@@ -36,6 +33,10 @@
 
 @section('content')
     <div class="container">
+        {{-- Página de inicio: carrusel de banners y de categorías, debajo del menú de categorías --}}
+        @if (!empty($portada))
+            @include('product.index._portada')
+        @endif
         @if($taxon && $taxon->hasImage())
             <div style="background-image: url('{{ $taxon->getImageUrl('header') }}'); height: 150px;"
                  class="mb-2">
