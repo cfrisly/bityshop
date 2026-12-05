@@ -1160,5 +1160,13 @@
     "orden": "order",
     "posición": "position",
     "título": "title",
-    "¿Eliminar este banner?": "Delete this banner?"
+    "¿Eliminar este banner?": "Delete this banner?",
+    "Nombre o código": "Name or code",
+    "Buscar producto": "Search product",
+    "Buscar por nombre o código del producto…": "Search by product name or code…",
+    "Quitar búsqueda": "Clear search",
+    ":n producto": ":n product",
+    ":n productos": ":n products",
+    "No hay productos con «:texto». Revisa cómo está escrito o busca por otra palabra del nombre o del código.": "No products match “:texto”. Check the spelling or search by another word of the name or code.",
+    "Todavía no hay productos.": "There are no products yet."
 }
