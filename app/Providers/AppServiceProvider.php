@@ -125,6 +125,10 @@ class AppServiceProvider extends ServiceProvider
                     ->allowIfUserCan('list sellers');
             }
             if ($menu && $shop = $menu->getItem('shop')) {
+                $shop->addSubItem('banners', __('Banners de inicio'), ['route' => 'tienda.admin.banner.index'])
+                    ->data('icon', 'image')
+                    ->activateOnUrls('/admin/banner*')
+                    ->allowIfUserCan('list banners');
                 $shop->addSubItem('gift_cards', __('Tarjetas de regalo'), ['route' => 'tienda.admin.gift-card.index'])
                     ->data('icon', 'promotion')
                     ->activateOnUrls('/admin/gift-card*')

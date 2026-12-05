@@ -109,6 +109,8 @@ Route::group(['prefix' => 'payment/braintree', 'as' => 'payment.braintree.'], fu
 // Admin de la tienda (usa el panel de AppShell y sus permisos)
 Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['auth', 'acl']], function () {
    Route::resource('logo', \App\Http\Controllers\Admin\LogoController::class)->except('show');
+   // Banners de la página de inicio: permisos "banners"
+   Route::resource('banner', \App\Http\Controllers\Admin\BannerController::class)->except('show');
    Route::resource('gift-card', \App\Http\Controllers\Admin\GiftCardController::class)->only(['index', 'create', 'store', 'show']);
    // Cuentas bancarias: solo con los permisos "bank accounts" (rol gerente)
    Route::resource('personal-coupon', \App\Http\Controllers\Admin\PersonalCouponController::class)->only(['index', 'create', 'store', 'show']);

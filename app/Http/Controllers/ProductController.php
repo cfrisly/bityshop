@@ -42,7 +42,9 @@ class ProductController extends Controller
             'taxonomies' => $taxonomies,
             'taxon'      => $taxon,
             'properties' => $properties,
-            'filters'    => $request->filters($properties)
+            'filters'    => $request->filters($properties),
+            // Página de inicio: carrusel de banners y de categorías (sin categoría ni filtros)
+            'portada'    => !$taxon && empty($request->filters($properties)),
         ]);
     }
 
