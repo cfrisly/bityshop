@@ -6,7 +6,7 @@
 
 @section('content')
     <div class="alert alert-info small">
-        {{ __('Para ser vendedor, la persona primero tiene que ser cliente y enviar su solicitud desde Mi cuenta → Vender en la tienda. Aquí se aprueban o rechazan. Solo los roles con permiso "sellers" (por ahora Superusuario y Admin) pueden hacerlo.') }}
+        {{ __('Para ser vendedor, la persona primero tiene que ser cliente y enviar su solicitud desde Mi cuenta → Vender en la tienda, con su documento de identidad (DPI o pasaporte), fotos del documento y una declaración jurada. Los empleados de la tienda no pueden ser vendedores: si una cuenta pasa a ser de un empleado, su opción de vendedor se pausa sola. Los permisos de cada acción (ver, aprobar, dar de baja, ver identidad) se asignan por rol en Configuración → Permisos.') }}
     </div>
 
     <ul class="nav nav-tabs mb-3">
@@ -40,6 +40,8 @@
                     {{ __('No hay solicitudes pendientes.') }}
                 @elseif ($estado === \App\Models\Seller::APROBADO)
                     {{ __('Todavía no hay vendedores.') }}
+                @elseif ($estado === \App\Models\Seller::BAJA)
+                    {{ __('No hay vendedores dados de baja.') }}
                 @else
                     {{ __('No hay solicitudes rechazadas.') }}
                 @endif
@@ -60,7 +62,8 @@
                                 @else<span class="badge bg-secondary">{{ __('Pausado') }}</span>@endif
                             @endif
                             @if ($v->description)<div class="small">{{ __('Quiere vender:') }} {{ $v->description }}</div>@endif
-                            @if ($v->address)<div class="small text-muted">{{ $v->address }}</div>@endif
+                            <div class="small text-muted">🔒 {{ $v->documentoEnmascarado() }}@if($v->legal_name) · {{ $v->legal_name }}@endif</div>
+                            @if ($v->deBaja() && $v->deactivation_reason)<div class="small text-danger">{{ __('Baja:') }} {{ $v->deactivation_reason }}</div>@endif
                             @if ($v->rechazado() && $v->rejection_reason)<div class="small text-danger">{{ __('Motivo:') }} {{ $v->rejection_reason }}</div>@endif
                             @if ($v->notes)<div class="small text-muted fst-italic">{{ __('Nota interna:') }} {{ \Illuminate\Support\Str::limit($v->notes, 120) }}</div>@endif
                         </td>
@@ -85,25 +88,17 @@
                                 {{ $v->reviewed_at?->format('d/m/Y H:i') }}@if($v->revisor)<div>{{ $v->revisor->name }}</div>@endif
                             @endif
                         </td>
-                        <td class="text-end" style="min-width: 15rem">
-                            @can('edit sellers')
-                                @if ($v->pendiente())
-                                    <form action="{{ route('tienda.admin.seller.approve', $v) }}" method="POST" class="d-inline"
-                                          onsubmit="return confirm(@js(__('¿Aprobar a «:negocio» como vendedor? Se le habilitará «Mi negocio» y le avisaremos por correo.', ['negocio' => $v->business_name])));">
-                                        @csrf
-                                        <button class="btn btn-sm btn-success">{{ __('Aprobar') }}</button>
-                                    </form>
-                                    <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="collapse" data-bs-target="#rechazar-{{ $v->id }}">{{ __('Rechazar') }}</button>
-                                    <form action="{{ route('tienda.admin.seller.reject', $v) }}" method="POST" class="collapse mt-2 text-start" id="rechazar-{{ $v->id }}">
-                                        @csrf
-                                        <textarea name="rejection_reason" class="form-control form-control-sm mb-1" rows="2" maxlength="500" required minlength="5"
-                                                  placeholder="{{ __('Motivo (se lo enviamos al cliente)') }}"></textarea>
-                                        <button class="btn btn-sm btn-danger">{{ __('Rechazar solicitud') }}</button>
-                                    </form>
-                                @else
+                        <td class="text-end text-nowrap">
+                            @if ($v->pendiente())
+                                <a href="{{ route('tienda.admin.seller.show', $v) }}" class="btn btn-sm btn-warning">{{ __('Revisar →') }}</a>
+                            @else
+                                <a href="{{ route('tienda.admin.seller.show', $v) }}" class="btn btn-sm btn-outline-secondary">{{ __('Ver') }}</a>
+                                @if ($v->aprobado())
+                                @can('edit sellers')
                                     <a href="{{ route('tienda.admin.seller.edit', $v) }}" class="btn btn-sm btn-outline-primary">{{ __('Editar') }}</a>
+                                @endcan
                                 @endif
-                            @endcan
+                            @endif
                         </td>
                     </tr>
                 @endforeach

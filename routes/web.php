@@ -113,8 +113,8 @@ Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['au
    // Cuentas bancarias: solo con los permisos "bank accounts" (rol gerente)
    Route::resource('personal-coupon', \App\Http\Controllers\Admin\PersonalCouponController::class)->only(['index', 'create', 'store', 'show']);
    Route::resource('bank-account', \App\Http\Controllers\Admin\BankAccountController::class)->except('show');
-   // Vendedores: permisos "sellers" (Superusuario y Admin)
-   Route::resource('seller', \App\Http\Controllers\Admin\SellerController::class)->only(['index', 'edit', 'update']);
+   // Vendedores: permisos "sellers" por acción (configurables por rol; por defecto Superusuario y Admin)
+   Route::resource('seller', \App\Http\Controllers\Admin\SellerController::class)->only(['index', 'show', 'edit', 'update']);
 });
 
 // Correo por Gmail con tokens (OAuth): solo el superusuario (ver GoogleMailController)
@@ -137,7 +137,10 @@ Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['au
    Route::post('personal-coupon/{personal_coupon}/autorizar', [\App\Http\Controllers\Admin\PersonalCouponController::class, 'approve'])->middleware('acl:approve personal coupons')->name('personal-coupon.approve');
    Route::post('personal-coupon/{personal_coupon}/rechazar', [\App\Http\Controllers\Admin\PersonalCouponController::class, 'reject'])->middleware('acl:approve personal coupons')->name('personal-coupon.reject');
    Route::post('personal-coupon/{personal_coupon}/cancelar', [\App\Http\Controllers\Admin\PersonalCouponController::class, 'cancel'])->middleware('acl:edit personal coupons')->name('personal-coupon.cancel');
-   Route::post('seller/{seller}/aprobar', [\App\Http\Controllers\Admin\SellerController::class, 'approve'])->middleware('acl:edit sellers')->name('seller.approve');
-   Route::post('seller/{seller}/rechazar', [\App\Http\Controllers\Admin\SellerController::class, 'reject'])->middleware('acl:edit sellers')->name('seller.reject');
+   Route::get('seller/{seller}/documento/{lado}', [\App\Http\Controllers\Admin\SellerController::class, 'documento'])->middleware('acl:view seller identity')->name('seller.document');
+   Route::post('seller/{seller}/aprobar', [\App\Http\Controllers\Admin\SellerController::class, 'approve'])->middleware('acl:approve sellers')->name('seller.approve');
+   Route::post('seller/{seller}/rechazar', [\App\Http\Controllers\Admin\SellerController::class, 'reject'])->middleware('acl:approve sellers')->name('seller.reject');
+   Route::post('seller/{seller}/baja', [\App\Http\Controllers\Admin\SellerController::class, 'deactivate'])->middleware('acl:deactivate sellers')->name('seller.deactivate');
+   Route::post('seller/{seller}/reactivar', [\App\Http\Controllers\Admin\SellerController::class, 'reactivate'])->middleware('acl:deactivate sellers')->name('seller.reactivate');
    Route::post('gift-card/{gift_card}/anular', [\App\Http\Controllers\Admin\GiftCardController::class, 'cancel'])->middleware('acl:edit gift cards')->name('gift-card.cancel');
 });

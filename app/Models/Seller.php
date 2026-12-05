@@ -16,16 +16,66 @@ class Seller extends Model
     public const PENDIENTE = 'pendiente';
     public const APROBADO = 'aprobado';
     public const RECHAZADO = 'rechazado';
+    public const BAJA = 'baja';
 
     public const ESTADOS = [
         self::PENDIENTE => 'Solicitudes',
         self::APROBADO => 'Vendedores',
         self::RECHAZADO => 'Rechazadas',
+        self::BAJA => 'De baja',
     ];
 
     protected $fillable = ['user_id', 'status', 'business_name', 'phone', 'tax_nr', 'address', 'description', 'notes', 'is_active', 'created_by', 'updated_by'];
 
-    protected $casts = ['is_active' => 'boolean', 'reviewed_at' => 'datetime'];
+    /** Datos de identidad: nunca en JSON ni en arreglos */
+    protected $hidden = ['id_number', 'id_hash', 'id_front_path', 'id_back_path'];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+        'reviewed_at' => 'datetime',
+        'declaration_at' => 'datetime',
+        'deactivated_at' => 'datetime',
+        'id_number' => 'encrypted',
+    ];
+
+    /** Tiene documento, fotos y declaración (solicitudes completas) */
+    public function identidadCompleta(): bool
+    {
+        return $this->id_type && $this->id_number && $this->legal_name && $this->id_front_path && $this->id_back_path && $this->declaration_at;
+    }
+
+    public function documentoEnmascarado(): string
+    {
+        return \App\Support\Identificacion::enmascarado($this->id_type, $this->id_number);
+    }
+
+    /**
+     * Empleados de la tienda cuyos datos coinciden con esta solicitud (conflicto de interés):
+     * mismo nombre que su cuenta o el del documento, o mismo teléfono/NIT que su ficha de cliente.
+     * @return array<int, array{0: \App\User, 1: string}> [empleado, en qué coincide]
+     */
+    public function coincidenciasConEmpleados(): array
+    {
+        $limpiar = fn ($t) => trim(preg_replace('/\s+/', ' ', \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii((string) $t))));
+        $soloDigitos = fn ($t) => preg_replace('/\D/', '', (string) $t);
+        $nombres = array_filter([$limpiar($this->legal_name), $limpiar($this->user?->name)]);
+        $telefono = $soloDigitos($this->phone);
+        $nit = $soloDigitos($this->tax_nr);
+
+        $resultado = [];
+        foreach (\App\User::where('type', '!=', 'client')->where('id', '!=', $this->user_id)->get() as $empleado) {
+            $ficha = $empleado->customer_id ? \Konekt\Customer\Models\CustomerProxy::find($empleado->customer_id) : null;
+            if ($nombres && in_array($limpiar($empleado->name), $nombres, true)) {
+                $resultado[] = [$empleado, __('el nombre')];
+            } elseif (strlen($telefono) >= 8 && $ficha && $soloDigitos($ficha->phone) === $telefono) {
+                $resultado[] = [$empleado, __('el teléfono')];
+            } elseif (strlen($nit) >= 5 && $ficha && $soloDigitos($ficha->tax_nr) === $nit) {
+                $resultado[] = [$empleado, __('el NIT')];
+            }
+        }
+
+        return $resultado;
+    }
 
     public function user(): BelongsTo
     {
@@ -45,6 +95,11 @@ class Seller extends Model
     public function aprobado(): bool
     {
         return $this->status === self::APROBADO;
+    }
+
+    public function deBaja(): bool
+    {
+        return $this->status === self::BAJA;
     }
 
     public function rechazado(): bool

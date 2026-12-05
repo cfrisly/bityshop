@@ -49,6 +49,21 @@ class User extends \Konekt\AppShell\Models\User implements MustVerifyEmail
                 $user->pending_email = null;
             }
         });
+        // Conflicto de interés: si un vendedor pasa a ser empleado, su opción de vendedor queda pausada
+        static::updated(function (self $user) {
+            if ($user->wasChanged('type') && $user->type?->isAdmin()) {
+                try {
+                    \App\Models\Seller::where('user_id', $user->id)->where('is_active', true)->get()->each(function ($vendedor) {
+                        $vendedor->forceFill([
+                            'is_active' => false,
+                            'notes' => mb_substr(trim(($vendedor->notes ? $vendedor->notes . "\n" : '') . __('Pausado el :fecha: la cuenta pasó a ser de un empleado (conflicto de interés).', ['fecha' => now()->format('d/m/Y')])), -500),
+                        ])->save();
+                    });
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+        });
         static::updated(function (self $user) {
             if ($user->wasChanged('email') && $user->email_verified_at === null) {
                 try {

@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 /**
  * Avisos de la solicitud para ser vendedor:
  * - «nueva»: a la administración (quien puede aprobarla).
- * - «aprobada» / «rechazada»: al cliente que la envió.
+ * - «aprobada» / «rechazada» / «baja»: al cliente.
  */
 class SolicitudVendedor extends Notification
 {
@@ -44,6 +44,11 @@ class SolicitudVendedor extends Notification
                 ->line(__('Aprobamos tu solicitud para vender con el negocio «:negocio».', ['negocio' => $negocio]))
                 ->line(__('En Mi cuenta ya tienes la opción «Mi negocio».'))
                 ->action(__('Ir a Mi negocio'), route('home', ['section' => 'vender'])),
+            'baja' => $mensaje
+                ->subject(__('Tu cuenta de vendedor en :tienda', ['tienda' => $tienda]))
+                ->line(__('Tu cuenta de vendedor con el negocio «:negocio» fue dada de baja.', ['negocio' => $negocio]))
+                ->line(__('Motivo: :motivo', ['motivo' => $this->vendedor->deactivation_reason]))
+                ->line(__('Si tienes dudas, comunícate con la tienda.')),
             default => $mensaje
                 ->subject(__('Tu solicitud para vender en :tienda', ['tienda' => $tienda]))
                 ->line(__('Revisamos tu solicitud para vender con el negocio «:negocio» y por ahora no fue aprobada.', ['negocio' => $negocio]))

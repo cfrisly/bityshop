@@ -10,7 +10,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Admin → CRM → Vendedores. Permisos «sellers» (por ahora solo Superusuario y Admin).
+ * Admin → CRM → Vendedores. Cada acción tiene su permiso (se asignan por rol en Admin → Permisos):
+ * list/view sellers (ver), edit sellers (editar, pausar), approve sellers (aprobar/rechazar),
+ * deactivate sellers (dar de baja/reactivar), view seller identity (documento y fotos).
+ * Por defecto los tienen Superusuario y Admin.
  * Los clientes piden ser vendedores desde Mi cuenta; aquí se aprueban o rechazan.
  * Al aprobar, la cuenta recibe el rol «vendedor» y se le habilita «Mi negocio».
  */
@@ -38,6 +41,31 @@ class SellerController extends Controller
             'buscar' => $buscar,
             'estado' => $estado,
             'conteo' => $conteo,
+        ]);
+    }
+
+    /** Solicitud completa: identidad, fotos del documento, declaración y posibles empleados */
+    public function show(Seller $seller)
+    {
+        return view('admin.seller.show', [
+            'vendedor' => $seller->load(['user', 'revisor']),
+            'coincidencias' => $seller->coincidenciasConEmpleados(),
+        ]);
+    }
+
+    /** Foto del documento (cifrada en disco): solo con permiso para ver vendedores */
+    public function documento(Seller $seller, string $lado)
+    {
+        abort_unless(in_array($lado, ['frente', 'reverso'], true), 404);
+        $foto = \App\Support\Identificacion::leerFoto($lado === 'frente' ? $seller->id_front_path : $seller->id_back_path);
+        abort_unless($foto, 404);
+        [$mime, $bytes] = $foto;
+
+        return response($bytes, 200, [
+            'Content-Type' => in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true) ? $mime : 'application/octet-stream',
+            'Content-Disposition' => 'inline; filename="documento-' . $seller->id . '-' . $lado . '"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 
@@ -80,9 +108,14 @@ class SellerController extends Controller
         }
         $usuario = $seller->user;
         if (!$usuario || $usuario->type?->isAdmin()) {
-            flash()->error(__('Esa solicitud no tiene una cuenta de cliente válida.'));
+            flash()->error(__('No se puede aprobar: la cuenta es de un empleado de la tienda (conflicto de interés) o ya no existe.'));
 
-            return redirect()->route('tienda.admin.seller.index');
+            return redirect()->route('tienda.admin.seller.show', $seller);
+        }
+        if (!$seller->identidadCompleta()) {
+            flash()->error(__('No se puede aprobar: falta el documento de identidad, sus fotos o la declaración jurada.'));
+
+            return redirect()->route('tienda.admin.seller.show', $seller);
         }
 
         DB::transaction(function () use ($seller, $usuario, $request) {
@@ -119,6 +152,59 @@ class SellerController extends Controller
         flash()->info(__('Solicitud de «:negocio» rechazada. Le avisamos por correo.', ['negocio' => $seller->business_name]));
 
         return redirect()->route('tienda.admin.seller.index', ['estado' => Seller::PENDIENTE]);
+    }
+
+    /** Dar de baja: deja de ser vendedor (se le quita el rol y «Mi negocio»); queda el registro con el motivo */
+    public function deactivate(Request $request, Seller $seller)
+    {
+        $motivo = $request->validate(['deactivation_reason' => ['required', 'string', 'min:5', 'max:500']], [], ['deactivation_reason' => __('motivo')])['deactivation_reason'];
+        if (!$seller->aprobado()) {
+            flash()->warning(__('Solo se puede dar de baja a un vendedor aprobado.'));
+
+            return redirect()->route('tienda.admin.seller.show', $seller);
+        }
+
+        DB::transaction(function () use ($seller, $motivo, $request) {
+            $seller->forceFill([
+                'status' => Seller::BAJA, 'is_active' => false,
+                'deactivated_at' => now(), 'deactivated_by' => $request->user()->id, 'deactivation_reason' => $motivo,
+                'updated_by' => $request->user()->id,
+            ])->save();
+            $usuario = $seller->user;
+            if ($usuario?->hasRole(Seller::ROL)) {
+                $usuario->syncRoles(...$usuario->roles()->pluck('name')->reject(fn ($r) => $r === Seller::ROL)->values()->all());
+            }
+        });
+        $this->avisar($seller, 'baja');
+        flash()->info(__('«:negocio» fue dado de baja como vendedor. Le avisamos por correo.', ['negocio' => $seller->business_name]));
+
+        return redirect()->route('tienda.admin.seller.show', $seller);
+    }
+
+    /** Reactivar a un vendedor dado de baja */
+    public function reactivate(Request $request, Seller $seller)
+    {
+        $usuario = $seller->user;
+        if (!$seller->deBaja() || !$usuario || $usuario->type?->isAdmin()) {
+            flash()->error(__('No se puede reactivar: no está dado de baja o la cuenta es de un empleado de la tienda.'));
+
+            return redirect()->route('tienda.admin.seller.show', $seller);
+        }
+
+        DB::transaction(function () use ($seller, $usuario, $request) {
+            $seller->forceFill([
+                'status' => Seller::APROBADO, 'is_active' => true,
+                'deactivated_at' => null, 'deactivated_by' => null, 'deactivation_reason' => null,
+                'updated_by' => $request->user()->id,
+            ])->save();
+            if (!$usuario->hasRole(Seller::ROL)) {
+                $usuario->syncRoles(...$usuario->roles()->pluck('name')->push(Seller::ROL)->unique()->all());
+            }
+        });
+        $this->avisar($seller, 'aprobada');
+        flash()->success(__('«:negocio» vuelve a ser vendedor.', ['negocio' => $seller->business_name]));
+
+        return redirect()->route('tienda.admin.seller.show', $seller);
     }
 
     private function avisar(Seller $seller, string $tipo): void
