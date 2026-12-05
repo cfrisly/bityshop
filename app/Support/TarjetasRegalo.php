@@ -182,6 +182,25 @@ class TarjetasRegalo
         return \Vanilo\Product\Models\ProductProxy::where('sku', self::SKU)->first();
     }
 
+    /** Imagen de tarjeta de regalo incluida en el proyecto */
+    public const IMAGEN = 'resources/imagenes/tarjeta-regalo.png';
+
+    /**
+     * Le pone la imagen de tarjeta de regalo al producto interno si no tiene foto,
+     * para reconocerlo en Admin → Productos y en los pedidos. Se puede cambiar desde el admin.
+     */
+    public static function ponerImagen(): bool
+    {
+        $producto = self::productoInterno();
+        if (!$producto || $producto->hasImage()) {
+            return false;
+        }
+
+        $producto->copyMedia(base_path(self::IMAGEN))->usingName(__('Tarjeta de regalo'))->toMediaCollection();
+
+        return true;
+    }
+
     // ---------------------------------------------------------------- en el carrito
 
     /** ¿Este artículo del carrito o del pedido es una tarjeta de regalo? */
