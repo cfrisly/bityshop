@@ -62,19 +62,19 @@
     }
 
     .portada-categorias { position: relative; }
-    .portada-categorias-pista { display: flex; gap: 1.25rem; overflow-x: auto; scroll-behavior: smooth; scroll-snap-type: x proximity; padding: 4px 2px 8px; scrollbar-width: none; }
+    .portada-categorias-pista { display: flex; gap: .9rem; overflow-x: auto; scroll-behavior: smooth; scroll-snap-type: x proximity; padding: 4px 2px 8px; scrollbar-width: none; }
     .portada-categorias-pista::-webkit-scrollbar { display: none; }
-    .portada-categoria { flex: 0 0 auto; width: 140px; text-align: center; color: #333; text-decoration: none; scroll-snap-align: start; }
+    .portada-categoria { flex: 0 0 auto; width: 84px; text-align: center; color: #333; text-decoration: none; scroll-snap-align: start; }
     .portada-categoria:hover { color: #12808c; }
-    .portada-circulo { width: 140px; height: 140px; border-radius: 50%; background: #fdd9b5; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: transform .15s; }
+    .portada-circulo { width: 70px; height: 70px; margin: 0 auto; border-radius: 50%; background: #fdd9b5; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: transform .15s; }
     .portada-categoria:hover .portada-circulo { transform: translateY(-3px); }
     .portada-circulo img { width: 78%; height: 78%; object-fit: contain; mix-blend-mode: multiply; }
-    .portada-circulo span { font-size: 3rem; font-weight: 800; color: #c76b1a; }
-    .portada-categoria-nombre { margin-top: .6rem; font-size: .95rem; line-height: 1.2; }
-    .portada-categorias .portada-flecha { position: absolute; top: 47px; z-index: 2; border: 0; }
+    .portada-circulo span { font-size: 1.5rem; font-weight: 800; color: #c76b1a; }
+    .portada-categoria-nombre { margin-top: .4rem; font-size: .8rem; line-height: 1.2; }
+    .portada-categorias .portada-flecha { position: absolute; top: 17px; z-index: 2; border: 0; width: 36px; height: 36px; }
     .portada-categorias .portada-flecha.izq { left: -8px; }
     .portada-categorias .portada-flecha.der { right: -8px; }
-    @media (max-width: 575.98px) { .portada-categoria, .portada-circulo { width: 100px; } .portada-circulo { height: 100px; } .portada-categorias .portada-flecha { top: 27px; } }
+    @media (max-width: 575.98px) { .portada-categoria { width: 72px; } .portada-circulo { width: 60px; height: 60px; } .portada-categorias .portada-flecha { top: 12px; } }
 </style>
 @endonce
 
