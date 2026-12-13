@@ -131,6 +131,10 @@ Route::group(['prefix' => 'admin/correo-gmail', 'as' => 'tienda.admin.google-mai
 
 // Tarjetas de regalo: autorizar/rechazar solo con el permiso de gerente; anular con permiso de edición
 Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['auth']], function () {
+   // Tablero: indicadores y gráficas en vivo (permiso «view dashboard», configurable por rol)
+   Route::get('tablero', [\App\Http\Controllers\Admin\TableroController::class, 'index'])->middleware('acl:view dashboard')->name('tablero');
+   Route::get('tablero/datos', [\App\Http\Controllers\Admin\TableroController::class, 'datos'])->middleware(['acl:view dashboard', 'throttle:120,1'])->name('tablero.datos');
+   Route::post('tablero/preferencias', [\App\Http\Controllers\Admin\TableroController::class, 'preferencias'])->middleware('acl:view dashboard')->name('tablero.preferencias');
    Route::post('gift-card/{gift_card}/autorizar', [\App\Http\Controllers\Admin\GiftCardController::class, 'approve'])->middleware('acl:approve gift cards')->name('gift-card.approve');
    Route::post('gift-card/{gift_card}/rechazar', [\App\Http\Controllers\Admin\GiftCardController::class, 'reject'])->middleware('acl:approve gift cards')->name('gift-card.reject');
    Route::post('comprobante/{recibo}/aceptar', [\App\Http\Controllers\Admin\ComprobanteController::class, 'aceptar'])->middleware('acl:edit orders')->name('receipt.accept');

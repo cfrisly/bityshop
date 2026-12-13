@@ -50,6 +50,7 @@ class NombresPermisos
         'invitations' => 'Invitaciones',
         'roles' => 'Roles y permisos',
         'settings' => 'Configuración',
+        'dashboard' => 'Tablero',
     ];
 
     /** [sección => [ 'nombre' => 'Cuentas bancarias', 'permisos' => [[permiso, 'Crear'], ...] ]] en el orden de SECCIONES */

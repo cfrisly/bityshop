@@ -121,6 +121,16 @@ class AppServiceProvider extends ServiceProvider
         // Menú del admin: Configuración → Logos de temporada
         $this->app->booted(function () {
             $menu = \Konekt\Menu\Facades\Menu::get('appshell');
+            // Tablero: primero del menú, debajo del nombre de la tienda (arriba de Clientes)
+            \Konekt\AppShell\Icons\ZmdiIconTheme::extend('dashboard', 'view-dashboard');
+            if ($menu && !$menu->getItem('tablero')) {
+                $menu->addItem('tablero', __('Tablero'), ['url' => 'admin/tablero'])
+                    ->data('icon', 'dashboard')
+                    ->activateOnUrls('/admin/tablero*')
+                    ->allowIfUserCan('view dashboard');
+                $tablero = $menu->items->pull('tablero');
+                $menu->items->prepend($tablero, 'tablero');
+            }
             // CRM → Vendedores (debajo de Clientes)
             if ($menu && $crm = $menu->getItem('crm_group')) {
                 $crm->addSubItem('sellers', __('Vendedores'), ['route' => 'tienda.admin.seller.index'])
