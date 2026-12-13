@@ -61,6 +61,9 @@
     </div>
 
 
+    {{-- SEGUIMIENTO: dónde va el pedido y cuánto paga al recibir --}}
+    @include('home._seguimiento')
+
     {{-- PAGO: siguiente paso (subir comprobante de transferencia) --}}
     @if (in_array($order->status->value(), ['pending', 'processing'], true))
             @include('home._pago_pedido', ['comprobantes' => $comprobantes->get($order->id, collect())])

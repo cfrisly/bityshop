@@ -254,6 +254,7 @@ class Tablero
 
         $agregar('list orders', 'pedidos', 'Pedidos pendientes', OrderProxy::whereIn('status', ['pending', 'processing'])->count(), route('vanilo.admin.order.index', ['status' => 'pending']), 'azul');
         $agregar('list orders', 'comprobantes', 'Comprobantes de pago por revisar', PaymentReceipt::where('status', PaymentReceipt::EN_REVISION)->count(), route('vanilo.admin.order.index'), 'naranja');
+        $agregar('list orders', 'liquidar', 'Cobros contra entrega por liquidar', Entregas::porLiquidar(), route('vanilo.admin.order.index'), 'naranja');
         $agregar('approve gift cards', 'tarjetas', 'Tarjetas de regalo por autorizar', GiftCard::where('status', GiftCard::PENDIENTE_AUTORIZACION)->count(), route('tienda.admin.gift-card.index', ['estado' => GiftCard::PENDIENTE_AUTORIZACION]), 'morado');
         $agregar('approve personal coupons', 'cupones', 'Cupones personales por autorizar', CuponPersonal::where('status', CuponPersonal::PENDIENTE)->count(), route('tienda.admin.personal-coupon.index', ['estado' => CuponPersonal::PENDIENTE]), 'verde');
         $agregar('approve sellers', 'vendedores', 'Solicitudes para vender', Seller::where('status', Seller::PENDIENTE)->count(), route('tienda.admin.seller.index', ['estado' => Seller::PENDIENTE]), 'rojo');

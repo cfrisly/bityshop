@@ -137,6 +137,8 @@ Route::group(['prefix' => 'admin', 'as' => 'tienda.admin.', 'middleware' => ['au
    Route::post('tablero/preferencias', [\App\Http\Controllers\Admin\TableroController::class, 'preferencias'])->middleware('acl:view dashboard')->name('tablero.preferencias');
    Route::post('gift-card/{gift_card}/autorizar', [\App\Http\Controllers\Admin\GiftCardController::class, 'approve'])->middleware('acl:approve gift cards')->name('gift-card.approve');
    Route::post('gift-card/{gift_card}/rechazar', [\App\Http\Controllers\Admin\GiftCardController::class, 'reject'])->middleware('acl:approve gift cards')->name('gift-card.reject');
+   // Envío y entrega del pedido (preparar, en ruta, entregado y cobrado, liquidado, cancelar)
+   Route::post('pedido/{order}/entrega', [\App\Http\Controllers\Admin\EntregaController::class, 'store'])->whereNumber('order')->middleware('acl:edit orders')->name('order.entrega');
    Route::post('comprobante/{recibo}/aceptar', [\App\Http\Controllers\Admin\ComprobanteController::class, 'aceptar'])->middleware('acl:edit orders')->name('receipt.accept');
    Route::post('comprobante/{recibo}/rechazar', [\App\Http\Controllers\Admin\ComprobanteController::class, 'rechazar'])->middleware('acl:edit orders')->name('receipt.reject');
    Route::post('gift-card/{gift_card}/reenviar', [\App\Http\Controllers\Admin\GiftCardController::class, 'resend'])->middleware(['acl:edit gift cards', 'throttle:10,1'])->name('gift-card.resend');
