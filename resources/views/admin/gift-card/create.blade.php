@@ -5,7 +5,7 @@
 @stop
 
 @section('content')
-    <form method="POST" action="{{ route('tienda.admin.gift-card.store') }}" autocomplete="off" data-un-solo-envio>
+    <form method="POST" action="{{ route('tienda.admin.gift-card.store') }}" autocomplete="off" enctype="multipart/form-data" data-un-solo-envio>
         @csrf
         <x-appshell::card accent="success">
             <x-slot:title>{{ __('Emitir tarjeta de regalo') }}</x-slot:title>
@@ -45,6 +45,53 @@
                     <label class="form-label fw-bold" for="message">{{ __('Mensaje para el cliente (opcional)') }}</label>
                     <textarea name="message" id="message" rows="2" class="form-control" maxlength="300">{{ old('message') }}</textarea>
                 </div>
+
+                {{-- A nombre de una empresa (opcional): su nombre y logo salen en la tarjeta y en el correo --}}
+                <div class="col-12">
+                    <div class="border rounded-3 p-3 bg-light">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" name="de_empresa" value="1" id="de_empresa" @checked(old('de_empresa'))>
+                            <label class="form-check-label fw-bold" for="de_empresa">🏢 {{ __('A nombre de una empresa') }}</label>
+                        </div>
+                        <div class="form-text mt-0 mb-2">{{ __('Opcional. El nombre y el logo de la empresa aparecen en la tarjeta y en el correo que recibe la persona.') }}</div>
+
+                        <div id="datos-empresa" class="row g-3" @unless(old('de_empresa')) hidden @endunless>
+                            @if($empresas->isNotEmpty())
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold" for="empresa_anterior">{{ __('Usar una empresa anterior') }}</label>
+                                    <select name="empresa_anterior" id="empresa_anterior" class="form-select @error('empresa_anterior') is-invalid @enderror">
+                                        <option value="">{{ __('— Nueva empresa —') }}</option>
+                                        @foreach($empresas as $e)
+                                            <option value="{{ $e->id }}" data-nombre="{{ $e->empresa_nombre }}" data-logo="{{ $e->urlLogoEmpresa() }}" @selected((string) old('empresa_anterior') === (string) $e->id)>
+                                                {{ $e->empresa_nombre }}{{ $e->urlLogoEmpresa() ? '' : ' · ' . __('sin logo') }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @error('empresa_anterior') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+                            @endif
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold" for="empresa_nombre">{{ __('Nombre de la empresa') }}</label>
+                                <input type="text" name="empresa_nombre" id="empresa_nombre" maxlength="120" value="{{ old('empresa_nombre') }}"
+                                       class="form-control @error('empresa_nombre') is-invalid @enderror" placeholder="{{ __('Ej. Distribuidora El Sol, S.A.') }}">
+                                @error('empresa_nombre') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold" for="empresa_logo">{{ __('Logo de la empresa') }}</label>
+                                <input type="file" name="empresa_logo" id="empresa_logo" accept="image/png,image/jpeg,image/webp"
+                                       class="form-control @error('empresa_logo') is-invalid @enderror">
+                                <div class="form-text">{{ __('PNG, JPG o WEBP de hasta 2 MB. Se ve mejor con fondo transparente o blanco.') }}</div>
+                                @error('empresa_logo') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-md-6 d-flex align-items-center gap-3">
+                                <div id="vista-logo" class="border rounded-3 bg-white d-flex align-items-center justify-content-center" style="width: 150px; height: 80px; overflow: hidden">
+                                    <span class="small text-muted">{{ __('Vista previa') }}</span>
+                                </div>
+                                <div class="small text-muted" id="vista-logo-texto">{{ __('Sin logo: solo se mostrará el nombre.') }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <x-slot:footer>
@@ -54,8 +101,51 @@
         </x-appshell::card>
     </form>
     @include('admin._un-solo-envio')
+    @php
+        $textosLogo = ['vacio' => __('Vista previa'), 'sinLogo' => __('Sin logo: solo se mostrará el nombre.'), 'nuevo' => __('Logo nuevo'), 'anterior' => __('Logo de la empresa anterior')];
+    @endphp
 
     <script>
+    // Empresa: mostrar u ocultar sus datos, usar una anterior y ver el logo antes de enviar
+    (function () {
+        var activar = document.getElementById('de_empresa'), datos = document.getElementById('datos-empresa');
+        var anterior = document.getElementById('empresa_anterior'), nombre = document.getElementById('empresa_nombre');
+        var archivo = document.getElementById('empresa_logo'), vista = document.getElementById('vista-logo'), texto = document.getElementById('vista-logo-texto');
+        var TEXTOS = @json($textosLogo);
+
+        function mostrar(url, leyenda) {
+            vista.replaceChildren();
+            if (url) {
+                var img = document.createElement('img');
+                img.src = url; img.alt = ''; img.style.maxWidth = '100%'; img.style.maxHeight = '100%'; img.style.objectFit = 'contain';
+                vista.appendChild(img);
+            } else {
+                var s = document.createElement('span'); s.className = 'small text-muted'; s.textContent = TEXTOS.vacio; vista.appendChild(s);
+            }
+            texto.textContent = leyenda;
+        }
+        function actualizar() {
+            if (archivo.files && archivo.files[0]) { mostrar(URL.createObjectURL(archivo.files[0]), TEXTOS.nuevo); return; }
+            var op = anterior && anterior.selectedOptions[0];
+            if (op && op.value && op.dataset.logo) { mostrar(op.dataset.logo, TEXTOS.anterior); return; }
+            mostrar(null, TEXTOS.sinLogo);
+        }
+        activar.addEventListener('change', function () {
+            datos.hidden = !activar.checked;
+            nombre.required = activar.checked;
+        });
+        nombre.required = activar.checked;
+        if (anterior) {
+            anterior.addEventListener('change', function () {
+                var op = anterior.selectedOptions[0];
+                if (op.value) { nombre.value = op.dataset.nombre; }
+                actualizar();
+            });
+        }
+        archivo.addEventListener('change', actualizar);
+        actualizar();
+    })();
+
     // Al elegir un usuario registrado se llena su nombre
     (function () {
         var correo = document.getElementById('recipient_email'), nombre = document.getElementById('recipient_name');

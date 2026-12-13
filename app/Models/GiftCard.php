@@ -127,6 +127,40 @@ class GiftCard extends Model
             && self::mismoCorreo($this->recipient_email ?: $this->purchaser?->email, $user->email);
     }
 
+    /** Carpeta del disco public donde se guardan los logos de empresas */
+    public const CARPETA_LOGOS = 'tarjetas-empresas';
+
+    /** ¿Se emitió a nombre de una empresa? */
+    public function esDeEmpresa(): bool
+    {
+        return trim((string) $this->empresa_nombre) !== '';
+    }
+
+    /** Ruta completa del logo de la empresa (null si no tiene o si el archivo ya no existe) */
+    public function rutaLogoEmpresa(): ?string
+    {
+        if (!$this->empresa_logo || !\Illuminate\Support\Facades\Storage::disk('public')->exists($this->empresa_logo)) {
+            return null;
+        }
+
+        return \Illuminate\Support\Facades\Storage::disk('public')->path($this->empresa_logo);
+    }
+
+    /** Dirección web del logo de la empresa (null si no tiene) */
+    public function urlLogoEmpresa(): ?string
+    {
+        return $this->rutaLogoEmpresa() ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->empresa_logo) : null;
+    }
+
+    /** Empresas usadas antes (la más reciente de cada nombre), para elegirlas sin volver a subir el logo */
+    public static function empresasAnteriores(): \Illuminate\Support\Collection
+    {
+        return static::whereNotNull('empresa_nombre')->where('empresa_nombre', '!=', '')
+            ->latest('id')->limit(300)->get(['id', 'empresa_nombre', 'empresa_logo'])
+            ->unique(fn ($c) => mb_strtolower(trim($c->empresa_nombre)))
+            ->sortBy(fn ($c) => mb_strtolower($c->empresa_nombre))->values();
+    }
+
     /** Código con solo los últimos 4 caracteres visibles: BITY-****-****-4RTP */
     public function codigoOculto(): string
     {

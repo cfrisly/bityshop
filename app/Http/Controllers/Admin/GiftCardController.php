@@ -55,7 +55,7 @@ class GiftCardController extends Controller
         $usuarios = \App\User::where('is_active', true)
             ->orderBy('name')->limit(1000)->get(['id', 'name', 'email']);
 
-        return view('admin.gift-card.create', ['usuarios' => $usuarios]);
+        return view('admin.gift-card.create', ['usuarios' => $usuarios, 'empresas' => GiftCard::empresasAnteriores()]);
     }
 
     /** Emite una tarjeta: queda pendiente hasta que un gerente la autorice */
@@ -68,7 +68,17 @@ class GiftCardController extends Controller
             'recipient_email' => ['required', 'email', 'max:150'],
             'message' => ['nullable', 'string', 'max:300'],
             'issue_reason' => ['required', 'string', 'min:5', 'max:500'],
+            // A nombre de una empresa (opcional): nombre obligatorio; logo nuevo o el de una empresa anterior
+            'de_empresa' => ['nullable', 'boolean'],
+            'empresa_nombre' => ['nullable', 'required_if_accepted:de_empresa', 'string', 'max:120'],
+            'empresa_logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048', 'dimensions:min_width=40,min_height=40,max_width=4000,max_height=4000'],
+            'empresa_anterior' => ['nullable', 'integer', 'exists:gift_cards,id'],
         ], [
+            'empresa_nombre.required_if_accepted' => __('Escribe el nombre de la empresa.'),
+            'empresa_logo.image' => __('El logo tiene que ser una imagen PNG, JPG o WEBP.'),
+            'empresa_logo.mimes' => __('El logo tiene que ser una imagen PNG, JPG o WEBP.'),
+            'empresa_logo.max' => __('El logo no puede pesar más de 2 MB.'),
+            'empresa_logo.dimensions' => __('El logo tiene que medir entre 40 y 4000 píxeles por lado.'),
             'issue_reason.required' => __('Indica el motivo de la emisión (quien autorice lo verá).'),
             'issue_reason.min' => __('Describe un poco más el motivo de la emisión.'),
         ]);
@@ -76,8 +86,9 @@ class GiftCardController extends Controller
         // Una sola tarjeta aunque se presione «Emitir» varias veces: mientras se envían los correos
         // (tarda unos segundos) los demás clics esperan y, si ya existe la misma tarjeta, se abre esa.
         $monto = round((float) $data['monto'], 2);
+        $empresa = $this->empresaDe($request, $data);
         try {
-            return \Illuminate\Support\Facades\Cache::lock('emitir-tarjeta:' . $request->user()->id, 60)->block(45, function () use ($request, $data, $monto) {
+            return \Illuminate\Support\Facades\Cache::lock('emitir-tarjeta:' . $request->user()->id, 60)->block(45, function () use ($request, $data, $monto, $empresa) {
                 // Solo cuentan las pendientes o activas: una rechazada o cancelada se puede volver a emitir
                 $repetida = GiftCard::where('source', GiftCard::ADMIN)
                     ->whereIn('status', [GiftCard::PENDIENTE_AUTORIZACION, GiftCard::ACTIVA])
@@ -87,6 +98,7 @@ class GiftCardController extends Controller
                     ->where('created_at', '>=', now()->subMinutes(self::MINUTOS_REPETIDA))
                     ->latest('id')->first();
                 if ($repetida) {
+                    $this->borrarLogoNuevo($empresa, $repetida);
                     flash()->info(__('Esta tarjeta ya se había emitido hace un momento (:codigo); no se creó otra. Si de verdad necesitas una igual, espera :min minutos.', ['codigo' => $repetida->codigoOculto(), 'min' => self::MINUTOS_REPETIDA]));
 
                     return redirect()->route('tienda.admin.gift-card.show', $repetida);
@@ -101,6 +113,8 @@ class GiftCardController extends Controller
                     'recipient_name' => $data['recipient_name'],
                     'recipient_email' => $data['recipient_email'],
                     'message' => $data['message'] ?? null,
+                    'empresa_nombre' => $empresa['nombre'],
+                    'empresa_logo' => $empresa['logo'],
                     'issued_by' => $request->user()->id,
                     'issue_reason' => $data['issue_reason'],
                 ]);
@@ -114,6 +128,7 @@ class GiftCardController extends Controller
                 return redirect()->route('tienda.admin.gift-card.show', $card);
             });
         } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            $this->borrarLogoNuevo($empresa);
             flash()->warning(__('La tarjeta se está emitiendo. Espera unos segundos y revisa la lista antes de intentarlo de nuevo.'));
 
             return redirect()->route('tienda.admin.gift-card.index');
@@ -206,6 +221,31 @@ class GiftCardController extends Controller
         flash()->info(__('La tarjeta :codigo fue anulada.', ['codigo' => $giftCard->codigoOculto()]));
 
         return redirect()->route('tienda.admin.gift-card.show', $giftCard);
+    }
+
+    /** ['nombre' => ?, 'logo' => ruta|null, 'nuevo' => bool] de la empresa elegida al emitir */
+    private function empresaDe(Request $request, array $data): array
+    {
+        if (!$request->boolean('de_empresa') || trim((string) ($data['empresa_nombre'] ?? '')) === '') {
+            return ['nombre' => null, 'logo' => null, 'nuevo' => false];
+        }
+        $nombre = trim($data['empresa_nombre']);
+        if ($request->hasFile('empresa_logo')) {
+            return ['nombre' => $nombre, 'logo' => $request->file('empresa_logo')->store(GiftCard::CARPETA_LOGOS, 'public'), 'nuevo' => true];
+        }
+        // Sin archivo nuevo: el logo de la empresa anterior elegida (solo si es de esa carpeta)
+        $anterior = !empty($data['empresa_anterior']) ? GiftCard::find($data['empresa_anterior']) : null;
+        $logo = $anterior?->empresa_logo && str_starts_with($anterior->empresa_logo, GiftCard::CARPETA_LOGOS . '/') ? $anterior->empresa_logo : null;
+
+        return ['nombre' => $nombre, 'logo' => $logo, 'nuevo' => false];
+    }
+
+    /** Si al final no se creó la tarjeta (doble clic), no se deja el logo recién subido sin usar */
+    private function borrarLogoNuevo(array $empresa, ?GiftCard $existente = null): void
+    {
+        if ($empresa['nuevo'] && $empresa['logo'] && $empresa['logo'] !== $existente?->empresa_logo) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($empresa['logo']);
+        }
     }
 
     private function puedeAutorizar($user, GiftCard $card): bool

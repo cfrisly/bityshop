@@ -14,6 +14,10 @@
         .mtr-copiar:hover { background: rgba(255,255,255,.2); }
         .mtr-pie { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 15px; }
         .mtr a { color: #fff; text-decoration: underline; }
+        .mtr-empresa { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.14); border-radius: 12px; padding: 8px 10px; }
+        .mtr-empresa-logo { flex: none; background: #fff; border-radius: 8px; padding: 4px 6px; height: 46px; max-width: 120px; display: flex; align-items: center; justify-content: center; }
+        .mtr-empresa-logo img { max-height: 38px; max-width: 108px; object-fit: contain; }
+        .mtr-empresa strong { display: block; font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; }
     </style>
     <div class="mtr-lista">
         @foreach($tarjetas as $t)
@@ -26,6 +30,18 @@
                     <strong>{{ config('app.name') }}</strong>
                     <span>🎁 {{ __('Tarjeta de regalo') }}</span>
                 </div>
+
+                @if($t->esDeEmpresa())
+                    <div class="mtr-empresa">
+                        @if($t->urlLogoEmpresa())
+                            <span class="mtr-empresa-logo"><img src="{{ $t->urlLogoEmpresa() }}" alt="{{ $t->empresa_nombre }}"></span>
+                        @endif
+                        <div>
+                            <div class="mtr-dato">{{ __('De parte de') }}</div>
+                            <strong>{{ $t->empresa_nombre }}</strong>
+                        </div>
+                    </div>
+                @endif
 
                 <div class="d-flex justify-content-between align-items-end gap-2">
                     <div>

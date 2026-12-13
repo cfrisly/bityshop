@@ -18,6 +18,16 @@
                 <tr><th>{{ __('Saldo') }}</th><td class="fw-bold">Q{{ number_format($card->balance, 2) }}</td></tr>
                 <tr><th>{{ __('Para') }}</th><td>{{ $card->recipient_name }} &lt;{{ $card->recipient_email }}&gt;</td></tr>
                 @if($card->message)<tr><th>{{ __('Mensaje') }}</th><td>“{{ $card->message }}”</td></tr>@endif
+                @if($card->esDeEmpresa())
+                    <tr><th>{{ __('A nombre de') }}</th><td>
+                        <div class="d-flex align-items-center gap-2">
+                            @if($card->urlLogoEmpresa())
+                                <img src="{{ $card->urlLogoEmpresa() }}" alt="{{ $card->empresa_nombre }}" class="border rounded bg-white p-1" style="max-height: 48px; max-width: 120px; object-fit: contain">
+                            @endif
+                            <strong>🏢 {{ $card->empresa_nombre }}</strong>
+                        </div>
+                    </td></tr>
+                @endif
                 <tr><th>{{ __('Origen') }}</th><td>
                     @if($card->source === \App\Models\GiftCard::COMPRA)
                         {{ __('Comprada en la tienda por :nombre', ['nombre' => $card->purchaser?->name ?? '—']) }}
