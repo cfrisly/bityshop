@@ -171,7 +171,7 @@ class EntregasTest extends TestCase
     }
 
     #[Test]
-    public function si_cambian_el_estado_con_actualizar_estado_el_panel_lo_respeta()
+    public function si_el_estado_cambia_por_otro_lado_el_panel_lo_respeta()
     {
         $order = $this->pedido($this->usuario('cliente@example.com'));
         $order->update(['status' => 'completed']);
@@ -190,5 +190,45 @@ class EntregasTest extends TestCase
         $order = $this->pedido($this->usuario('cliente@example.com'));
         $this->actingAs($this->usuario('otro@example.com'))->post(route('tienda.admin.order.entrega', $order->id), ['accion' => Entregas::PREPARANDO])->assertForbidden();
         $this->assertSame('pending', $order->fresh()->status->value());
+    }
+
+    #[Test]
+    public function el_estado_no_se_cambia_a_mano_solo_en_orden_con_el_panel()
+    {
+        $this->actingAs($this->encargado());
+        $order = $this->pedido($this->usuario('cliente@example.com'));
+
+        // Sin menú «Actualizar estado» en la ficha
+        $pagina = $this->get(route('vanilo.admin.order.show', $order))->assertOk();
+        $pagina->assertDontSee('Actualizar estado');
+        $pagina->assertSee('El pedido avanza en orden');
+
+        // Aunque se envíe el formulario a mano, el estado no cambia
+        $this->put(route('vanilo.admin.order.update', $order), ['status' => 'completed'])
+            ->assertRedirect(route('vanilo.admin.order.show', $order));
+        $this->assertSame('pending', $order->fresh()->status->value());
+
+        // Tampoco se puede saltar pasos: «Entregado» no existe hasta que va en ruta
+        $this->paso($order, Entregas::ENTREGADO, ['monto' => 225])->assertSessionHasErrors('entrega');
+        $this->paso($order, Entregas::LIQUIDADO, ['monto' => 225])->assertSessionHasErrors('entrega');
+        $this->assertSame('pending', $order->fresh()->status->value());
+    }
+
+    #[Test]
+    public function un_pedido_solo_de_tarjetas_de_regalo_se_confirma_con_el_panel()
+    {
+        $cliente = $this->usuario('cliente@example.com');
+        $pago = PaymentMethod::firstOrCreate(['name' => 'Transferencia Bancaria'], ['gateway' => 'null', 'is_enabled' => true]);
+        $this->actingAs($cliente)->post(route('gift-cards.buy'), ['confirmado' => 1, 'monto' => 250, 'paymentMethod' => $pago->id]);
+        $card = \App\Models\GiftCard::latest('id')->firstOrFail();
+        $order = \Vanilo\Order\Models\OrderProxy::findOrFail($card->order_id);
+
+        $this->actingAs($this->encargado());
+        $this->assertArrayHasKey(Entregas::ENTREGADO, Entregas::acciones($order));
+        $this->assertArrayNotHasKey(Entregas::EN_RUTA, Entregas::acciones($order));
+        $this->paso($order, Entregas::ENTREGADO)->assertSessionHasNoErrors();
+        $this->assertSame('completed', $order->fresh()->status->value());
+        $this->assertTrue($card->fresh()->sePuedeUsar());
+        $this->assertSame([], Entregas::acciones($order->fresh()));
     }
 }

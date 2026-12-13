@@ -132,11 +132,15 @@ class Entregas
     /** Lo que se puede hacer ahora con el pedido: [accion => texto del botón] */
     public static function acciones($order, $historial = null): array
     {
-        if (!self::requiereEnvio($order)) {
-            return [];
-        }
         $historial ??= self::historial($order);
         $etapa = self::etapa($order, $historial);
+
+        // Solo tarjetas de regalo: no se envían; al confirmar el pago se activan y llegan por correo
+        if (!self::requiereEnvio($order)) {
+            return in_array($etapa, [self::RECIBIDO, self::PREPARANDO], true)
+                ? [self::ENTREGADO => __('Pago confirmado: activar las tarjetas'), self::CANCELADO => __('Cancelar pedido')]
+                : [];
+        }
         $acciones = [];
 
         if ($etapa === self::RECIBIDO) {
@@ -182,7 +186,7 @@ class Entregas
             return __('Ese paso ya no aplica a este pedido. Recarga la página para ver su estado actual.');
         }
         // Lo que no es contra entrega se envía y entrega ya pagado
-        if (in_array($accion, [self::EN_RUTA, self::ENTREGADO], true) && !self::esContraEntrega($order) && !Pagos::estaPagado($order)) {
+        if (in_array($accion, [self::EN_RUTA, self::ENTREGADO], true) && self::requiereEnvio($order) && !self::esContraEntrega($order) && !Pagos::estaPagado($order)) {
             return __('Este pedido todavía no está pagado. Confirma el pago (por ejemplo, acepta el comprobante) antes de enviarlo.');
         }
 
@@ -241,7 +245,8 @@ class Entregas
         $order = $order->fresh();
         if ($accion === self::EN_RUTA) {
             self::avisar($order, new PedidoEnCamino($order, $paso));
-        } elseif ($accion === self::ENTREGADO) {
+        } elseif ($accion === self::ENTREGADO && self::requiereEnvio($order)) {
+            // Las tarjetas de regalo ya llegan en su propio correo
             self::avisar($order, new PedidoEntregado($order));
         }
 

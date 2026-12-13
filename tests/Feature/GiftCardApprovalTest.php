@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use Konekt\Acl\Models\RoleProxy;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\CambiaEstadoPedido;
 use Tests\TestCase;
 use Vanilo\Order\Models\OrderProxy;
 use Vanilo\Payment\Models\PaymentMethod;
@@ -22,6 +23,7 @@ use Vanilo\Payment\Models\PaymentMethod;
 /** Nadie puede autorizarse una tarjeta: ni quien la emite ni quien la compra. Basta con dos personas distintas */
 class GiftCardApprovalTest extends TestCase
 {
+    use CambiaEstadoPedido;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -162,7 +164,8 @@ class GiftCardApprovalTest extends TestCase
         $otro = $this->usuario('otro@example.com', Superusuario::ROL);
         $card = $this->comprar($super);
 
-        $this->actingAs($super)->put(route('vanilo.admin.order.update', $card->order_id), ['status' => 'completed'])->assertRedirect();
+        // Confirma el pago con el panel «Envío y entrega»
+        $this->actingAs($super)->post(route('tienda.admin.order.entrega', $card->order_id), ['accion' => 'entregado'])->assertRedirect();
         $this->assertSame('completed', OrderProxy::find($card->order_id)->status->value());
         $this->assertSame(GiftCard::PENDIENTE_AUTORIZACION, $card->fresh()->status);
         $this->assertFalse($card->fresh()->sePuedeUsar());
@@ -171,8 +174,10 @@ class GiftCardApprovalTest extends TestCase
 
         $this->actingAs($super)->post(route('tienda.admin.gift-card.approve', $card))->assertForbidden();
         // Repetir el cambio de estado tampoco la activa
-        $this->actingAs($super)->put(route('vanilo.admin.order.update', $card->order_id), ['status' => 'pending']);
-        $this->actingAs($super)->put(route('vanilo.admin.order.update', $card->order_id), ['status' => 'completed']);
+        $this->actingAs($super);
+        $this->cambiarEstado($card->order_id, 'pending');
+        $this->actingAs($super);
+        $this->cambiarEstado($card->order_id, 'completed');
         $this->assertFalse($card->fresh()->sePuedeUsar());
 
         $this->actingAs($otro)->post(route('tienda.admin.gift-card.approve', $card))->assertRedirect();
@@ -196,7 +201,8 @@ class GiftCardApprovalTest extends TestCase
         $cliente = $this->usuario('cliente@example.com');
         $super = $this->usuario('super@example.com', Superusuario::ROL);
         $card = $this->comprar($cliente, 'super@example.com');
-        $this->actingAs($super)->put(route('vanilo.admin.order.update', $card->order_id), ['status' => 'completed']);
+        $this->actingAs($super);
+        $this->cambiarEstado($card->order_id, 'completed');
         $this->assertTrue($card->fresh()->sePuedeUsar());
     }
 
@@ -206,7 +212,8 @@ class GiftCardApprovalTest extends TestCase
         $super = $this->usuario('super@example.com', Superusuario::ROL);
         $otro = $this->usuario('otro@example.com', Superusuario::ROL);
         $card = $this->comprar($super);
-        $this->actingAs($otro)->put(route('vanilo.admin.order.update', $card->order_id), ['status' => 'completed']);
+        $this->actingAs($otro);
+        $this->cambiarEstado($card->order_id, 'completed');
         $this->assertTrue($card->fresh()->sePuedeUsar());
     }
 
@@ -215,8 +222,10 @@ class GiftCardApprovalTest extends TestCase
     {
         $super = $this->usuario('super@example.com', Superusuario::ROL);
         $card = $this->comprar($super);
-        $this->actingAs($super)->put(route('vanilo.admin.order.update', $card->order_id), ['status' => 'completed']);
-        $this->actingAs($super)->put(route('vanilo.admin.order.update', $card->order_id), ['status' => 'cancelled']);
+        $this->actingAs($super);
+        $this->cambiarEstado($card->order_id, 'completed');
+        $this->actingAs($super);
+        $this->cambiarEstado($card->order_id, 'cancelled');
         $this->assertSame(GiftCard::CANCELADA, $card->fresh()->status);
     }
 

@@ -41,7 +41,9 @@
     <x-slot:title>🚚 {{ __('Envío y entrega') }}</x-slot:title>
 
     @if(!Entregas::requiereEnvio($order))
-        <p class="text-muted mb-0">{{ __('Este pedido solo tiene tarjetas de regalo: se entregan por correo, no se envían.') }}</p>
+        <p class="text-muted">{{ __('Este pedido solo tiene tarjetas de regalo: no se envían. Al confirmar el pago se activan y le llegan por correo a quien las recibe.') }}</p>
+        @error('entrega') <div class="alert alert-danger">{{ $message }}</div> @enderror
+        <div class="row"><div class="col-lg-5 ent-acciones">@include('admin.entregas._acciones')</div></div>
     @else
         <div class="ent-linea" aria-label="{{ __('Seguimiento') }}">
             @foreach($pasos as $i => $p)
@@ -53,6 +55,7 @@
         </div>
 
         @error('entrega') <div class="alert alert-danger">{{ $message }}</div> @enderror
+        <p class="small text-muted mb-3">ⓘ {{ __('El pedido avanza en orden: solo aparecen los botones del siguiente paso. El estado del pedido se actualiza solo.') }}</p>
 
         <div class="row g-3">
             {{-- Cuánto es y quién cobra --}}
@@ -107,63 +110,7 @@
                     </div>
                 @endif
 
-                @forelse($acciones as $accion => $texto)
-                    <form method="POST" action="{{ route('tienda.admin.order.entrega', $order->id) }}" class="ent-form" data-un-solo-envio
-                          @if($accion === Entregas::CANCELADO) onsubmit="return confirm(@js(__('¿Cancelar el pedido :numero? El producto regresa al inventario.', ['numero' => $order->number])))" @endif>
-                        @csrf
-                        <input type="hidden" name="accion" value="{{ $accion }}">
-                        @php $abierto = old('accion') === $accion; @endphp
-
-                        @if($accion === Entregas::EN_RUTA)
-                            <div class="row g-2 mb-2">
-                                <div class="col-12">
-                                    <input name="mensajeria" class="form-control form-control-sm @if($abierto) @error('mensajeria') is-invalid @enderror @endif" maxlength="100" required
-                                           placeholder="{{ __('Mensajería o repartidor (ej. Guatex)') }}" value="{{ $abierto ? old('mensajeria') : $mensajeriaSugerida }}">
-                                    @if($abierto) @error('mensajeria') <div class="invalid-feedback">{{ $message }}</div> @enderror @endif
-                                </div>
-                                <div class="col-7"><input name="guia" class="form-control form-control-sm" maxlength="100" placeholder="{{ __('No. de guía (opcional)') }}" value="{{ $abierto ? old('guia') : ($envio?->guia ?? '') }}"></div>
-                                <div class="col-5"><input type="date" name="fecha_estimada" class="form-control form-control-sm @if($abierto) @error('fecha_estimada') is-invalid @enderror @endif" min="{{ now()->format('Y-m-d') }}" title="{{ __('Fecha estimada de entrega (opcional)') }}" value="{{ $abierto ? old('fecha_estimada') : '' }}"></div>
-                            </div>
-                        @elseif($accion === Entregas::ENTREGADO && $r['aCobrar'] > 0)
-                            <label class="small fw-bold mb-1">{{ __('¿Cuánto cobró la mensajería?') }}</label>
-                            <input type="number" step="0.01" min="0" name="monto" required class="form-control form-control-sm mb-2 @if($abierto) @error('monto') is-invalid @enderror @endif" value="{{ $abierto ? old('monto') : number_format($r['aCobrar'], 2, '.', '') }}">
-                        @elseif($accion === Entregas::LIQUIDADO)
-                            <div class="row g-2 mb-2">
-                                <div class="col-6">
-                                    <label class="small fw-bold mb-1">{{ __('Depositó') }}</label>
-                                    <input type="number" step="0.01" min="0" name="monto" required class="form-control form-control-sm" value="{{ $abierto ? old('monto') : number_format((float) ($cobro?->monto ?? $r['total']), 2, '.', '') }}">
-                                </div>
-                                <div class="col-6">
-                                    <label class="small fw-bold mb-1">{{ __('Comisión') }}</label>
-                                    <input type="number" step="0.01" min="0" name="comision" class="form-control form-control-sm" placeholder="0.00" value="{{ $abierto ? old('comision') : '' }}">
-                                </div>
-                            </div>
-                        @endif
-
-                        @if(in_array($accion, [Entregas::NO_ENTREGADO, Entregas::CANCELADO], true))
-                            <input name="nota" required maxlength="500" class="form-control form-control-sm mb-2 @if($abierto) @error('nota') is-invalid @enderror @endif" value="{{ $abierto ? old('nota') : '' }}"
-                                   placeholder="{{ $accion === Entregas::CANCELADO ? __('Motivo de la cancelación') : __('¿Qué pasó? (no estaba, dirección equivocada…)') }}">
-                        @elseif($accion !== Entregas::PREPARANDO)
-                            <input name="nota" maxlength="500" class="form-control form-control-sm mb-2 @if($abierto) @error('nota') is-invalid @enderror @endif" value="{{ $abierto ? old('nota') : '' }}" placeholder="{{ __('Nota (opcional)') }}">
-                        @endif
-                        @if($abierto) @error('nota') <div class="invalid-feedback d-block mb-2">{{ $message }}</div> @enderror @if($errors->has('monto')) <div class="invalid-feedback d-block mb-2">{{ $errors->first('monto') }}</div> @endif @endif
-
-                        <button @class(['btn btn-sm w-100',
-                            'btn-primary' => in_array($accion, [Entregas::PREPARANDO, Entregas::EN_RUTA], true),
-                            'btn-success' => in_array($accion, [Entregas::ENTREGADO, Entregas::LIQUIDADO], true),
-                            'btn-outline-warning' => $accion === Entregas::NO_ENTREGADO,
-                            'btn-outline-danger' => $accion === Entregas::CANCELADO,
-                        ]) data-enviando-texto="{{ __('Guardando…') }}">
-                            {{ Entregas::icono($accion) }} {{ $texto }}
-                        </button>
-                    </form>
-                @empty
-                    <p class="text-muted small mb-0">
-                        @if(in_array($etapa, [Entregas::ENTREGADO, Entregas::LIQUIDADO], true)) ✅ {{ __('Pedido entregado. No hay más pasos.') }}
-                        @elseif($etapa === Entregas::CANCELADO) {{ __('Pedido cancelado.') }}
-                        @else {{ __('No tienes permiso para cambiar la entrega de este pedido.') }} @endif
-                    </p>
-                @endforelse
+                @include('admin.entregas._acciones')
             </div>
 
             {{-- Historial --}}

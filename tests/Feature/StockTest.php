@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\CambiaEstadoPedido;
 use Tests\TestCase;
 use Vanilo\Cart\Facades\Cart;
 use Vanilo\Foundation\Models\Product;
@@ -18,6 +19,7 @@ use Vanilo\Product\Models\ProductState;
 /** No se vende más de lo que hay */
 class StockTest extends TestCase
 {
+    use CambiaEstadoPedido;
     use RefreshDatabase;
 
     private PaymentMethod $pago;
@@ -175,18 +177,18 @@ class StockTest extends TestCase
         $order = OrderProxy::firstOrFail();
 
         $this->actingAs($this->usuario('super@example.com', Superusuario::ROL));
-        $this->put(route('vanilo.admin.order.update', $order), ['status' => 'completed']);
+        $this->cambiarEstado($order, 'completed');
         $this->assertSame(0.0, $this->stock($p)); // completar no descuenta otra vez
-        $this->put(route('vanilo.admin.order.update', $order), ['status' => 'cancelled']);
+        $this->cambiarEstado($order, 'cancelled');
         $this->assertSame(1.0, $this->stock($p));
-        $this->put(route('vanilo.admin.order.update', $order), ['status' => 'pending']);
+        $this->cambiarEstado($order, 'pending');
         $this->assertSame('pending', $order->fresh()->status->value());
         $this->assertSame(0.0, $this->stock($p));
 
         // Se cancela y alguien más se lleva la unidad: ya no se puede reactivar
-        $this->put(route('vanilo.admin.order.update', $order), ['status' => 'cancelled']);
+        $this->cambiarEstado($order, 'cancelled');
         $p->fresh()->update(['stock' => 0]);
-        $this->put(route('vanilo.admin.order.update', $order), ['status' => 'pending']);
+        $this->cambiarEstado($order, 'pending');
         $this->assertSame('cancelled', $order->fresh()->status->value());
         $this->assertSame(0.0, $this->stock($p));
     }

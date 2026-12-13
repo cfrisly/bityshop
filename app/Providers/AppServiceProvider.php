@@ -72,6 +72,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\Vanilo\Admin\Http\Controllers\PromotionController::class, \App\Http\Controllers\Admin\PromotionController::class);
         // Admin → Productos con buscador por nombre o código
         $this->app->bind(\Vanilo\Admin\Http\Controllers\ProductController::class, \App\Http\Controllers\Admin\ProductController::class);
+        // Pedidos: el estado solo avanza con el panel «Envío y entrega» (sin «Actualizar estado»)
+        $this->app->bind(\Vanilo\Admin\Http\Controllers\OrderController::class, \App\Http\Controllers\Admin\OrderController::class);
 
         // Compras del cliente (Admin → Clientes → detalle): cada pedido completado cuenta como compra
         $this->app->booted(function () {

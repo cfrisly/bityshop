@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\CambiaEstadoPedido;
 use Tests\TestCase;
 use Vanilo\Foundation\Models\Product;
 use Vanilo\Order\Models\OrderProxy;
@@ -17,6 +18,7 @@ use Vanilo\Payment\Models\PaymentMethod;
 
 class SecurityMediumTest extends TestCase
 {
+    use CambiaEstadoPedido;
     use RefreshDatabase;
 
     private User $cliente;
@@ -54,7 +56,8 @@ class SecurityMediumTest extends TestCase
 
     private function estado(GiftCard $c, string $estado): GiftCard
     {
-        $this->actingAs($this->super)->put(route('vanilo.admin.order.update', $c->order_id), ['status' => $estado]);
+        $this->actingAs($this->super);
+        $this->cambiarEstado($c->order_id, $estado);
 
         return $c->fresh();
     }
