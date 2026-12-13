@@ -39,6 +39,7 @@ class Kernel extends HttpKernel
             \App\Http\Middleware\EstablecerIdioma::class,
             \App\Http\Middleware\UsuarioActivo::class,
             \App\Http\Middleware\ProtegerSuperusuario::class,
+            \App\Http\Middleware\PromocionDeCuponPersonal::class,
         ],
 
         'api' => [

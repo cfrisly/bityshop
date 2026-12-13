@@ -1168,5 +1168,9 @@
     ":n producto": ":n product",
     ":n productos": ":n products",
     "No hay productos con «:texto». Revisa cómo está escrito o busca por otra palabra del nombre o del código.": "No products match “:texto”. Check the spelling or search by another word of the name or code.",
-    "Todavía no hay productos.": "There are no products yet."
+    "Todavía no hay productos.": "There are no products yet.",
+    "Esta promoción es el cupón personal de :cliente: se administra desde Cupones personales.": "This promotion is :cliente's personal coupon: it is managed from Personal coupons.",
+    "un cliente": "a customer",
+    "{1} El cupón personal de un cliente no se muestra aquí.|[2,*] Los :n cupones personales de clientes no se muestran aquí.": "{1} One customer's personal coupon is not shown here.|[2,*] :n customer personal coupons are not shown here.",
+    "Verlos en Cupones personales": "See them in Personal coupons"
 }

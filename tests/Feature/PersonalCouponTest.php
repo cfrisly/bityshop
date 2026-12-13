@@ -232,4 +232,37 @@ class PersonalCouponTest extends TestCase
         $u = $this->cumpleanero('1992-02-29');
         $this->assertSame('2027-02-28', CuponesPersonales::cumpleanosVigente($u, Carbon::parse('2027-03-01'))->format('Y-m-d'));
     }
+
+    #[Test]
+    public function la_promocion_interna_del_cupon_no_se_ve_ni_se_toca_desde_promociones()
+    {
+        $navidad = \Vanilo\Promotion\Models\PromotionProxy::create(['name' => 'Navidad', 'priority' => 10]);
+        $this->pedir();
+        $c = CuponPersonal::firstOrFail();
+        $c->activar($this->autoriza->id);
+        $c->refresh();
+        $promo = $c->promotion_id;
+        $this->assertNotNull($promo);
+
+        // La lista de Promociones muestra Navidad, no la promoción interna del cupón, y avisa
+        $html = $this->actingAs($this->pide)->get(route('vanilo.admin.promotion.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('Navidad', $html);
+        $this->assertStringNotContainsString(route('vanilo.admin.promotion.show', $promo) . '"', $html);
+        $this->assertStringContainsString('id="aviso-cupones-personales"', $html);
+
+        // Abrirla, editarla, borrarla o tocar su código lleva al cupón personal y no cambia nada
+        $alCupon = route('tienda.admin.personal-coupon.show', $c);
+        $this->get(route('vanilo.admin.promotion.show', $promo))->assertRedirect($alCupon);
+        $this->get(route('vanilo.admin.promotion.edit', $promo))->assertRedirect($alCupon);
+        $this->delete(route('vanilo.admin.promotion.destroy', $promo))->assertRedirect($alCupon);
+        $this->get(route('vanilo.admin.coupon.edit', [$promo, $c->coupon_id]))->assertRedirect($alCupon);
+        $this->assertNotNull(\Vanilo\Promotion\Models\PromotionProxy::find($promo));
+        $this->assertNotNull($c->fresh()->coupon);
+
+        // Las demás promociones se siguen abriendo normal
+        $this->get(route('vanilo.admin.promotion.show', $navidad))->assertOk();
+
+        // Un cliente no llega a la promoción ni al cupón (lo frena la revisión normal de permisos)
+        $this->actingAs($this->cliente)->get(route('vanilo.admin.promotion.show', $promo))->assertForbidden();
+    }
 }

@@ -68,6 +68,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Admin → Clientes con buscador (nombre, correo, teléfono, NIT y rango de fechas)
         $this->app->bind(\Konekt\AppShell\Http\Controllers\CustomerController::class, \App\Http\Controllers\Admin\CustomerController::class);
+        // Admin → Promociones sin las promociones internas de los cupones personales
+        $this->app->bind(\Vanilo\Admin\Http\Controllers\PromotionController::class, \App\Http\Controllers\Admin\PromotionController::class);
         // Admin → Productos con buscador por nombre o código
         $this->app->bind(\Vanilo\Admin\Http\Controllers\ProductController::class, \App\Http\Controllers\Admin\ProductController::class);
 
