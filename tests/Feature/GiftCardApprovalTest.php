@@ -186,4 +186,38 @@ class GiftCardApprovalTest extends TestCase
         $this->emitir($super, 'cliente@example.com')->assertRedirect();
         $this->assertSame('cliente@example.com', GiftCard::firstOrFail()->recipient_email);
     }
+
+    #[Test]
+    public function presionar_emitir_varias_veces_crea_una_sola_tarjeta()
+    {
+        $emisor = $this->usuario('emisor@example.com', 'admin');
+        $otro = $this->usuario('otro@example.com', 'admin');
+
+        // Tres clics seguidos en «Emitir» con los mismos datos
+        $this->emitir($emisor)->assertRedirect();
+        $card = GiftCard::firstOrFail();
+        $this->emitir($emisor)->assertRedirect(route('tienda.admin.gift-card.show', $card))->assertSessionHas('flash_notification');
+        $this->emitir($emisor)->assertRedirect(route('tienda.admin.gift-card.show', $card));
+        $this->assertSame(1, GiftCard::count(), 'una sola tarjeta, con un solo código');
+        Notification::assertSentTimes(\App\Notifications\TarjetaPendienteAutorizacion::class, 1);
+
+        // Otra persona o la misma persona para otro destinatario sí crea otra
+        $this->emitir($emisor, 'otra@example.com')->assertRedirect();
+        $this->assertSame(2, GiftCard::count());
+
+        // Pasados los minutos de protección se puede emitir una igual a propósito
+        $this->travel(\App\Http\Controllers\Admin\GiftCardController::MINUTOS_REPETIDA + 1)->minutes();
+        $this->emitir($emisor)->assertRedirect();
+        $this->assertSame(3, GiftCard::count());
+
+        // Autorizar dos veces: se activa una vez, sin error y con un solo correo al cliente
+        $this->actingAs($otro)->post(route('tienda.admin.gift-card.approve', $card))->assertRedirect(route('tienda.admin.gift-card.show', $card));
+        $this->actingAs($otro)->post(route('tienda.admin.gift-card.approve', $card))->assertRedirect(route('tienda.admin.gift-card.show', $card));
+        $this->assertSame(GiftCard::ACTIVA, $card->fresh()->status);
+        $this->assertSame(1, $card->transactions()->where('type', 'issue')->count());
+        Notification::assertSentOnDemandTimes(\App\Notifications\TarjetaRegaloActivada::class, 1);
+
+        $html = $this->actingAs($emisor)->get(route('tienda.admin.gift-card.create'))->getContent();
+        $this->assertStringContainsString('data-un-solo-envio', $html);
+    }
 }

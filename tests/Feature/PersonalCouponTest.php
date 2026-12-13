@@ -265,4 +265,23 @@ class PersonalCouponTest extends TestCase
         // Un cliente no llega a la promoción ni al cupón (lo frena la revisión normal de permisos)
         $this->actingAs($this->cliente)->get(route('vanilo.admin.promotion.show', $promo))->assertForbidden();
     }
+
+    #[Test]
+    public function pedir_el_cupon_varias_veces_crea_uno_solo_y_autorizar_dos_veces_no_falla()
+    {
+        $this->pedir()->assertRedirect();
+        $c = CuponPersonal::firstOrFail();
+        $this->pedir()->assertRedirect(route('tienda.admin.personal-coupon.show', $c));
+        $this->pedir()->assertRedirect(route('tienda.admin.personal-coupon.show', $c));
+        $this->assertSame(1, CuponPersonal::count());
+
+        // Otro valor es otro cupón
+        $this->pedir(['valor' => 15])->assertRedirect();
+        $this->assertSame(2, CuponPersonal::count());
+
+        $this->actingAs($this->autoriza)->post(route('tienda.admin.personal-coupon.approve', $c))->assertRedirect();
+        $this->actingAs($this->autoriza)->post(route('tienda.admin.personal-coupon.approve', $c))->assertRedirect(route('tienda.admin.personal-coupon.show', $c));
+        $this->assertSame(CuponPersonal::ACTIVO, $c->fresh()->status);
+        Notification::assertSentToTimes($this->cliente, CuponPersonalParaCliente::class, 1);
+    }
 }

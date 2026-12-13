@@ -66,7 +66,7 @@
                 <x-slot:title>{{ __('Autorización') }}</x-slot:title>
                 @if($puedeAutorizar)
                     <p>{{ __('Revisa el monto, el destinatario y el motivo. Al autorizarla se activa y se envía por correo.') }}</p>
-                    <form method="POST" action="{{ route('tienda.admin.gift-card.approve', $card) }}" class="mb-3"
+                    <form method="POST" action="{{ route('tienda.admin.gift-card.approve', $card) }}" data-un-solo-envio class="mb-3"
                           onsubmit="return confirm(@js(__('¿Autorizar la tarjeta de :monto para :nombre?', ['monto' => 'Q' . number_format($card->initial_amount, 2), 'nombre' => $card->recipient_name])))">
                         @csrf
                         <button class="btn btn-success w-100">✔ {{ __('Autorizar y enviar') }}</button>
@@ -112,4 +112,5 @@
         <a href="{{ route('tienda.admin.gift-card.index') }}" class="btn btn-link">&larr; {{ __('Volver a las tarjetas') }}</a>
     </div>
 </div>
+    @include('admin._un-solo-envio')
 @stop

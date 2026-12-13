@@ -64,21 +64,47 @@ class PersonalCouponController extends Controller
             'valor.required_unless' => __('Indica el porcentaje o el monto.'),
         ]);
 
-        $cupon = CuponPersonal::create([
-            'user_id' => User::where('email', $data['cliente'])->value('id'),
-            'tipo' => $data['tipo'],
-            'valor' => $data['tipo'] === CuponPersonal::ENVIO ? null : round((float) $data['valor'], 2),
-            'minimo' => ($data['minimo'] ?? 0) > 0 ? round((float) $data['minimo'], 2) : null,
-            'dias' => (int) $data['dias'],
-            'motivo' => $data['motivo'],
-            'origen' => CuponPersonal::MANUAL,
-            'status' => CuponPersonal::PENDIENTE,
-            'issued_by' => $request->user()->id,
-        ]);
-        CuponesPersonales::avisarAutorizadores($cupon);
-        flash()->info(__('El cupón para :cliente quedó pendiente de autorización.', ['cliente' => $cupon->user->name]));
+        // Un solo cupón aunque se presione el botón varias veces (mientras se envían los avisos)
+        $clienteId = User::where('email', $data['cliente'])->value('id');
+        $valor = $data['tipo'] === CuponPersonal::ENVIO ? null : round((float) $data['valor'], 2);
+        try {
+            return \Illuminate\Support\Facades\Cache::lock('pedir-cupon:' . $request->user()->id, 60)->block(45, function () use ($request, $data, $clienteId, $valor) {
+                // Solo cuentan los pendientes o activos: uno rechazado o cancelado se puede volver a pedir
+                $repetido = CuponPersonal::where('origen', CuponPersonal::MANUAL)
+                    ->whereIn('status', [CuponPersonal::PENDIENTE, CuponPersonal::ACTIVO])
+                    ->where('issued_by', $request->user()->id)
+                    ->where('user_id', $clienteId)
+                    ->where('tipo', $data['tipo'])
+                    ->where(fn ($q) => $valor === null ? $q->whereNull('valor') : $q->where('valor', $valor))
+                    ->where('created_at', '>=', now()->subMinutes(GiftCardController::MINUTOS_REPETIDA))
+                    ->latest('id')->first();
+                if ($repetido) {
+                    flash()->info(__('Este cupón ya se había pedido hace un momento; no se creó otro. Si de verdad necesitas uno igual, espera :min minutos.', ['min' => GiftCardController::MINUTOS_REPETIDA]));
 
-        return redirect()->route('tienda.admin.personal-coupon.show', $cupon);
+                    return redirect()->route('tienda.admin.personal-coupon.show', $repetido);
+                }
+
+                $cupon = CuponPersonal::create([
+                    'user_id' => $clienteId,
+                    'tipo' => $data['tipo'],
+                    'valor' => $valor,
+                    'minimo' => ($data['minimo'] ?? 0) > 0 ? round((float) $data['minimo'], 2) : null,
+                    'dias' => (int) $data['dias'],
+                    'motivo' => $data['motivo'],
+                    'origen' => CuponPersonal::MANUAL,
+                    'status' => CuponPersonal::PENDIENTE,
+                    'issued_by' => $request->user()->id,
+                ]);
+                CuponesPersonales::avisarAutorizadores($cupon);
+                flash()->info(__('El cupón para :cliente quedó pendiente de autorización.', ['cliente' => $cupon->user->name]));
+
+                return redirect()->route('tienda.admin.personal-coupon.show', $cupon);
+            });
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            flash()->warning(__('El cupón se está creando. Espera unos segundos y revisa la lista antes de intentarlo de nuevo.'));
+
+            return redirect()->route('tienda.admin.personal-coupon.index');
+        }
     }
 
     public function show(Request $request, CuponPersonal $personalCoupon)
@@ -91,6 +117,12 @@ class PersonalCouponController extends Controller
 
     public function approve(Request $request, CuponPersonal $personalCoupon)
     {
+        // Segundo clic en «Autorizar» (o recarga): ya quedó autorizado, se muestra sin error ni otro correo
+        if ($personalCoupon->status === CuponPersonal::ACTIVO && (int) $personalCoupon->approved_by === (int) $request->user()->id) {
+            flash()->info(__('Este cupón ya estaba autorizado y enviado.'));
+
+            return redirect()->route('tienda.admin.personal-coupon.show', $personalCoupon);
+        }
         abort_if($motivo = $this->motivoNoAutoriza($request->user(), $personalCoupon), 403, $motivo);
         $personalCoupon->activar($request->user()->id);
         CuponesPersonales::avisarCliente($personalCoupon->fresh());

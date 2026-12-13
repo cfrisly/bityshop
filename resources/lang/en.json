@@ -1172,5 +1172,14 @@
     "Esta promoción es el cupón personal de :cliente: se administra desde Cupones personales.": "This promotion is :cliente's personal coupon: it is managed from Personal coupons.",
     "un cliente": "a customer",
     "{1} El cupón personal de un cliente no se muestra aquí.|[2,*] Los :n cupones personales de clientes no se muestran aquí.": "{1} One customer's personal coupon is not shown here.|[2,*] :n customer personal coupons are not shown here.",
-    "Verlos en Cupones personales": "See them in Personal coupons"
+    "Verlos en Cupones personales": "See them in Personal coupons",
+    "Emitiendo…": "Issuing…",
+    "Enviando…": "Sending…",
+    "Autorizando…": "Approving…",
+    "Esta tarjeta ya se había emitido hace un momento (:codigo); no se creó otra. Si de verdad necesitas una igual, espera :min minutos.": "This gift card was already issued a moment ago (:codigo); no new one was created. If you really need an identical one, wait :min minutes.",
+    "La tarjeta se está emitiendo. Espera unos segundos y revisa la lista antes de intentarlo de nuevo.": "The gift card is being issued. Wait a few seconds and check the list before trying again.",
+    "Este cupón ya se había pedido hace un momento; no se creó otro. Si de verdad necesitas uno igual, espera :min minutos.": "This coupon was already requested a moment ago; no new one was created. If you really need an identical one, wait :min minutes.",
+    "El cupón se está creando. Espera unos segundos y revisa la lista antes de intentarlo de nuevo.": "The coupon is being created. Wait a few seconds and check the list before trying again.",
+    "Esta tarjeta ya estaba autorizada y enviada.": "This gift card was already approved and sent.",
+    "Este cupón ya estaba autorizado y enviado.": "This coupon was already approved and sent."
 }

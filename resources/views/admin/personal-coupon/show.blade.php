@@ -29,7 +29,7 @@
                 @if($motivoNoAutoriza)
                     <div class="alert alert-light border mb-0">🔒 {{ $motivoNoAutoriza }}</div>
                 @else
-                    <form method="POST" action="{{ route('tienda.admin.personal-coupon.approve', $cupon) }}" class="mb-3" onsubmit="return confirm(@js(__('¿Autorizar este cupón y enviarlo al cliente?')))">
+                    <form method="POST" action="{{ route('tienda.admin.personal-coupon.approve', $cupon) }}" data-un-solo-envio class="mb-3" onsubmit="return confirm(@js(__('¿Autorizar este cupón y enviarlo al cliente?')))">
                         @csrf
                         <button class="btn btn-success w-100">✔ {{ __('Autorizar y enviar') }}</button>
                     </form>
@@ -55,4 +55,5 @@
         <a href="{{ route('tienda.admin.personal-coupon.index') }}" class="btn btn-link">&larr; {{ __('Volver a los cupones') }}</a>
     </div>
 </div>
+    @include('admin._un-solo-envio')
 @stop

@@ -5,7 +5,7 @@
 @stop
 
 @section('content')
-    <form method="POST" action="{{ route('tienda.admin.gift-card.store') }}" autocomplete="off">
+    <form method="POST" action="{{ route('tienda.admin.gift-card.store') }}" autocomplete="off" data-un-solo-envio>
         @csrf
         <x-appshell::card accent="success">
             <x-slot:title>{{ __('Emitir tarjeta de regalo') }}</x-slot:title>
@@ -48,11 +48,12 @@
             </div>
 
             <x-slot:footer>
-                <button class="btn btn-success">{{ __('Emitir y enviar a autorización') }}</button>
+                <button type="submit" class="btn btn-success" data-enviando-texto="{{ __('Emitiendo…') }}">{{ __('Emitir y enviar a autorización') }}</button>
                 <a href="{{ route('tienda.admin.gift-card.index') }}" class="btn btn-link text-muted">{{ __('Cancelar') }}</a>
             </x-slot:footer>
         </x-appshell::card>
     </form>
+    @include('admin._un-solo-envio')
 
     <script>
     // Al elegir un usuario registrado se llena su nombre

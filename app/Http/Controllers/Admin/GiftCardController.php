@@ -18,6 +18,9 @@ use Illuminate\Support\Facades\DB;
  */
 class GiftCardController extends Controller
 {
+    /** Misma tarjeta (emisor, destinatario y monto) dentro de estos minutos = clic repetido */
+    public const MINUTOS_REPETIDA = 2;
+
     public const PERMISO_AUTORIZAR = 'approve gift cards';
 
     public function index(Request $request)
@@ -74,24 +77,49 @@ class GiftCardController extends Controller
             'issue_reason.min' => __('Describe un poco más el motivo de la emisión.'),
         ]);
 
-        $card = GiftCard::create([
-            'code' => GiftCard::generarCodigo(),
-            'initial_amount' => round((float) $data['monto'], 2),
-            'balance' => 0,
-            'status' => GiftCard::PENDIENTE_AUTORIZACION,
-            'source' => GiftCard::ADMIN,
-            'recipient_name' => $data['recipient_name'],
-            'recipient_email' => $data['recipient_email'],
-            'message' => $data['message'] ?? null,
-            'issued_by' => $request->user()->id,
-            'issue_reason' => $data['issue_reason'],
-        ]);
+        // Una sola tarjeta aunque se presione «Emitir» varias veces: mientras se envían los correos
+        // (tarda unos segundos) los demás clics esperan y, si ya existe la misma tarjeta, se abre esa.
+        $monto = round((float) $data['monto'], 2);
+        try {
+            return \Illuminate\Support\Facades\Cache::lock('emitir-tarjeta:' . $request->user()->id, 60)->block(45, function () use ($request, $data, $monto) {
+                // Solo cuentan las pendientes o activas: una rechazada o cancelada se puede volver a emitir
+                $repetida = GiftCard::where('source', GiftCard::ADMIN)
+                    ->whereIn('status', [GiftCard::PENDIENTE_AUTORIZACION, GiftCard::ACTIVA])
+                    ->where('issued_by', $request->user()->id)
+                    ->where('recipient_email', $data['recipient_email'])
+                    ->where('initial_amount', $monto)
+                    ->where('created_at', '>=', now()->subMinutes(self::MINUTOS_REPETIDA))
+                    ->latest('id')->first();
+                if ($repetida) {
+                    flash()->info(__('Esta tarjeta ya se había emitido hace un momento (:codigo); no se creó otra. Si de verdad necesitas una igual, espera :min minutos.', ['codigo' => $repetida->codigoOculto(), 'min' => self::MINUTOS_REPETIDA]));
 
-        TarjetasRegalo::avisarAutorizadores($card);
+                    return redirect()->route('tienda.admin.gift-card.show', $repetida);
+                }
 
-        flash()->info(__('La tarjeta :codigo quedó pendiente de autorización (gerente, administrador o superusuario).', ['codigo' => $card->codigoOculto()]));
+                $card = GiftCard::create([
+                    'code' => GiftCard::generarCodigo(),
+                    'initial_amount' => $monto,
+                    'balance' => 0,
+                    'status' => GiftCard::PENDIENTE_AUTORIZACION,
+                    'source' => GiftCard::ADMIN,
+                    'recipient_name' => $data['recipient_name'],
+                    'recipient_email' => $data['recipient_email'],
+                    'message' => $data['message'] ?? null,
+                    'issued_by' => $request->user()->id,
+                    'issue_reason' => $data['issue_reason'],
+                ]);
 
-        return redirect()->route('tienda.admin.gift-card.show', $card);
+                TarjetasRegalo::avisarAutorizadores($card);
+
+                flash()->info(__('La tarjeta :codigo quedó pendiente de autorización (gerente, administrador o superusuario).', ['codigo' => $card->codigoOculto()]));
+
+                return redirect()->route('tienda.admin.gift-card.show', $card);
+            });
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            flash()->warning(__('La tarjeta se está emitiendo. Espera unos segundos y revisa la lista antes de intentarlo de nuevo.'));
+
+            return redirect()->route('tienda.admin.gift-card.index');
+        }
     }
 
     public function show(Request $request, GiftCard $giftCard)
@@ -108,11 +136,18 @@ class GiftCardController extends Controller
 
     public function approve(Request $request, GiftCard $giftCard)
     {
+        // Segundo clic en «Autorizar» (o recarga): ya quedó autorizada, se muestra sin error ni otro correo
+        if ($giftCard->status === GiftCard::ACTIVA && (int) $giftCard->approved_by === (int) $request->user()->id) {
+            flash()->info(__('Esta tarjeta ya estaba autorizada y enviada.'));
+
+            return redirect()->route('tienda.admin.gift-card.show', $giftCard);
+        }
         abort_unless($this->puedeAutorizar($request->user(), $giftCard), 403, $this->motivoNoAutoriza($request->user(), $giftCard));
 
         $giftCard->update(['approved_by' => $request->user()->id, 'approved_at' => now()]);
-        $giftCard->activar($request->user()->id, __('Autorizada por :nombre', ['nombre' => $request->user()->name]));
-        TarjetasRegalo::enviar($giftCard->fresh());
+        if ($giftCard->activar($request->user()->id, __('Autorizada por :nombre', ['nombre' => $request->user()->name]))) {
+            TarjetasRegalo::enviar($giftCard->fresh());
+        }
 
         flash()->success(__('Tarjeta autorizada y enviada a :correo.', ['correo' => $giftCard->recipient_email]));
 

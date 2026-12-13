@@ -191,12 +191,13 @@ class GiftCard extends Model
     }
 
     /** Activa la tarjeta: saldo completo y fecha de vencimiento según la configuración */
-    public function activar(?int $userId = null, string $nota = ''): void
+    /** Activa la tarjeta. Devuelve false si ya estaba activa (o no se podía activar): así no se envía dos veces */
+    public function activar(?int $userId = null, string $nota = ''): bool
     {
-        DB::transaction(function () use ($userId, $nota) {
+        return DB::transaction(function () use ($userId, $nota) {
             $card = static::whereKey($this->id)->lockForUpdate()->first();
             if (!in_array($card->status, [self::PENDIENTE_PAGO, self::PENDIENTE_AUTORIZACION], true)) {
-                return;
+                return false;
             }
             $meses = Ajustes::tarjetaVigenciaMeses();
             $card->update([
@@ -207,6 +208,8 @@ class GiftCard extends Model
             ]);
             $card->registrar('issue', $card->initial_amount, null, $userId, $nota);
             $this->setRawAttributes($card->getAttributes(), true);
+
+            return true;
         });
     }
 

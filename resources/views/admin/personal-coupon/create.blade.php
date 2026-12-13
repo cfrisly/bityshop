@@ -5,7 +5,7 @@
 @stop
 
 @section('content')
-    <form method="POST" action="{{ route('tienda.admin.personal-coupon.store') }}" autocomplete="off">
+    <form method="POST" action="{{ route('tienda.admin.personal-coupon.store') }}" autocomplete="off" data-un-solo-envio>
         @csrf
         <x-appshell::card accent="success">
             <x-slot:title>{{ __('Dar un cupón a un cliente') }}</x-slot:title>
@@ -54,11 +54,12 @@
             </div>
 
             <x-slot:footer>
-                <button class="btn btn-success">{{ __('Pedir autorización') }}</button>
+                <button type="submit" class="btn btn-success" data-enviando-texto="{{ __('Enviando…') }}">{{ __('Pedir autorización') }}</button>
                 <a href="{{ route('tienda.admin.personal-coupon.index') }}" class="btn btn-link text-muted">{{ __('Cancelar') }}</a>
             </x-slot:footer>
         </x-appshell::card>
     </form>
+    @include('admin._un-solo-envio')
     <script>
     (function () {
         var tipo = document.getElementById('tipo'), campo = document.getElementById('campo-valor');
