@@ -176,6 +176,9 @@ class EntregasTest extends TestCase
         $order = $this->pedido($this->usuario('cliente@example.com'));
         $order->update(['status' => 'completed']);
         $this->assertSame(Entregas::ENTREGADO, Entregas::etapa($order->fresh()));
+        // Completado sin pasar por el panel: nada por cobrar ni por liquidar
+        $this->assertSame(0.0, Entregas::resumen($order->fresh())['aCobrar']);
+        $this->assertSame([], Entregas::acciones($order->fresh()));
         $order->update(['status' => 'cancelled']);
         $this->assertSame(Entregas::CANCELADO, Entregas::etapa($order->fresh()));
         $this->assertSame([], Entregas::acciones($order->fresh()));

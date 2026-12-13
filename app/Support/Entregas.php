@@ -123,7 +123,8 @@ class Entregas
             'total' => $total,
             'contraEntrega' => $contraEntrega,
             'pagado' => $pagado,
-            'aCobrar' => $contraEntrega && !$pagado ? $total : 0.0,
+            // Ya entregado (completado) o cancelado: no queda nada por cobrar en la puerta
+            'aCobrar' => $contraEntrega && !$pagado && in_array($order->status->value(), [OrderStatus::PENDING, OrderStatus::PROCESSING], true) ? $total : 0.0,
             'metodoEnvio' => $order->shipping_method_id ? \Vanilo\Shipment\Models\ShippingMethodProxy::with('carrier')->find($order->shipping_method_id) : null,
         ];
     }
@@ -151,7 +152,9 @@ class Entregas
             $acciones[self::ENTREGADO] = self::esContraEntrega($order) && !Pagos::estaPagado($order) ? __('Entregado y cobrado') : __('Entregado');
             $acciones[self::NO_ENTREGADO] = __('No se pudo entregar');
         }
-        if ($etapa === self::ENTREGADO && self::esContraEntrega($order) && !self::liquidado($historial)) {
+        // Solo si se registró lo que cobró la mensajería al entregar
+        if ($etapa === self::ENTREGADO && self::esContraEntrega($order) && !self::liquidado($historial)
+            && $historial->contains(fn ($h) => $h->etapa === self::ENTREGADO && $h->monto !== null)) {
             $acciones[self::LIQUIDADO] = __('La mensajería ya depositó');
         }
         if (in_array($etapa, [self::RECIBIDO, self::PREPARANDO, self::EN_RUTA, self::NO_ENTREGADO], true)) {
