@@ -69,6 +69,14 @@
                     <form method="POST" action="{{ route('tienda.admin.gift-card.approve', $card) }}" data-un-solo-envio class="mb-3"
                           onsubmit="return confirm(@js(__('¿Autorizar la tarjeta de :monto para :nombre?', ['monto' => 'Q' . number_format($card->initial_amount, 2), 'nombre' => $card->recipient_name])))">
                         @csrf
+                        @if($pideContrasena)
+                            {{-- La emitió quien la autoriza: se confirma con su contraseña que es esa persona --}}
+                            <div class="alert alert-info small py-2 mb-2">🔐 {{ __('Tú emitiste esta tarjeta. Para autorizarla confirma tu contraseña.') }}</div>
+                            <label class="form-label small fw-bold mb-1" for="password-autorizar">{{ __('Tu contraseña') }}</label>
+                            <input type="password" name="password" id="password-autorizar" autocomplete="current-password" required
+                                   class="form-control form-control-sm mb-2 @error('password') is-invalid @enderror">
+                            @error('password') <div class="invalid-feedback d-block mb-2">{{ $message }}</div> @enderror
+                        @endif
                         <button class="btn btn-success w-100">✔ {{ __('Autorizar y enviar') }}</button>
                     </form>
                     <form method="POST" action="{{ route('tienda.admin.gift-card.reject', $card) }}">

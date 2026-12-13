@@ -91,7 +91,8 @@ class GiftCardTest extends TestCase
         $card = GiftCard::firstOrFail();
         $this->assertSame(GiftCard::PENDIENTE_AUTORIZACION, $card->status);
 
-        $this->actingAs($admin)->post(route('tienda.admin.gift-card.approve', $card))->assertForbidden();
+        // Quien la emitió necesita su contraseña para autorizarla
+        $this->actingAs($admin)->post(route('tienda.admin.gift-card.approve', $card))->assertSessionHasErrors('password');
         $this->actingAs($vendedor)->post(route('tienda.admin.gift-card.approve', $card))->assertForbidden();
         $this->assertSame(GiftCard::PENDIENTE_AUTORIZACION, $card->fresh()->status);
 
@@ -103,12 +104,12 @@ class GiftCardTest extends TestCase
     }
 
     #[Test]
-    public function un_gerente_que_emite_tampoco_puede_autorizar_su_propia_tarjeta()
+    public function un_gerente_no_puede_autorizar_una_tarjeta_que_se_emitio_para_el()
     {
         $gerente = $this->usuario('gerente@example.com', ['gerente']);
-        $card = GiftCard::create(['code' => GiftCard::generarCodigo(), 'initial_amount' => 100, 'balance' => 0, 'status' => GiftCard::PENDIENTE_AUTORIZACION, 'source' => GiftCard::ADMIN, 'issued_by' => $gerente->id, 'recipient_email' => 'x@example.com']);
+        $card = GiftCard::create(['code' => GiftCard::generarCodigo(), 'initial_amount' => 100, 'balance' => 0, 'status' => GiftCard::PENDIENTE_AUTORIZACION, 'source' => GiftCard::ADMIN, 'issued_by' => $gerente->id, 'recipient_email' => 'gerente@example.com']);
 
-        $this->actingAs($gerente)->post(route('tienda.admin.gift-card.approve', $card))->assertForbidden();
+        $this->actingAs($gerente)->post(route('tienda.admin.gift-card.approve', $card), ['password' => 'secreta123'])->assertForbidden();
     }
 
     #[Test]

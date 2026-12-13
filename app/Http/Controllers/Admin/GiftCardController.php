@@ -51,10 +51,9 @@ class GiftCardController extends Controller
 
     public function create()
     {
-        // Otros usuarios a los que se les puede asignar (uno mismo no)
-        $usuarios = \App\User::where('is_active', true)->where('id', '!=', request()->user()->id)
-            ->orderBy('name')->limit(1000)->get(['id', 'name', 'email'])
-            ->reject(fn ($u) => GiftCard::mismoCorreo($u->email, request()->user()->email));
+        // Usuarios a los que se les puede asignar (también uno mismo: esa la autoriza otra persona)
+        $usuarios = \App\User::where('is_active', true)
+            ->orderBy('name')->limit(1000)->get(['id', 'name', 'email']);
 
         return view('admin.gift-card.create', ['usuarios' => $usuarios]);
     }
@@ -65,11 +64,8 @@ class GiftCardController extends Controller
         $data = $request->validate([
             'monto' => ['required', 'numeric', 'min:1', 'max:100000'],
             'recipient_name' => ['required', 'string', 'max:100'],
-            'recipient_email' => ['required', 'email', 'max:150', function ($attr, $valor, $fail) use ($request) {
-                if (GiftCard::mismoCorreo($valor, $request->user()->email)) {
-                    $fail(__('No puedes emitir una tarjeta para ti mismo. Asígnala a otro usuario.'));
-                }
-            }],
+            // Para uno mismo sí se puede emitir, pero la tiene que autorizar otra persona
+            'recipient_email' => ['required', 'email', 'max:150'],
             'message' => ['nullable', 'string', 'max:300'],
             'issue_reason' => ['required', 'string', 'min:5', 'max:500'],
         ], [
@@ -111,7 +107,9 @@ class GiftCardController extends Controller
 
                 TarjetasRegalo::avisarAutorizadores($card);
 
-                flash()->info(__('La tarjeta :codigo quedó pendiente de autorización (gerente, administrador o superusuario).', ['codigo' => $card->codigoOculto()]));
+                flash()->info(GiftCard::mismoCorreo($card->recipient_email, $request->user()->email)
+                    ? __('La tarjeta :codigo es para ti: quedó pendiente hasta que otra persona autorizada (gerente, administrador o superusuario) la autorice.', ['codigo' => $card->codigoOculto()])
+                    : __('La tarjeta :codigo quedó pendiente de autorización. Puedes autorizarla tú mismo confirmando tu contraseña, o esperar a que la autorice otra persona.', ['codigo' => $card->codigoOculto()]));
 
                 return redirect()->route('tienda.admin.gift-card.show', $card);
             });
@@ -130,6 +128,7 @@ class GiftCardController extends Controller
             'card' => $giftCard,
             'puedeAutorizar' => $this->puedeAutorizar($request->user(), $giftCard),
             'motivoNoAutoriza' => $this->motivoNoAutoriza($request->user(), $giftCard),
+            'pideContrasena' => $this->pideContrasena($request->user(), $giftCard),
             'order' => $giftCard->order_id ? \Vanilo\Order\Models\OrderProxy::find($giftCard->order_id) : null,
         ]);
     }
@@ -144,8 +143,14 @@ class GiftCardController extends Controller
         }
         abort_unless($this->puedeAutorizar($request->user(), $giftCard), 403, $this->motivoNoAutoriza($request->user(), $giftCard));
 
+        $nota = __('Autorizada por :nombre', ['nombre' => $request->user()->name]);
+        if ($this->pideContrasena($request->user(), $giftCard)) {
+            $this->verificarContrasena($request);
+            $nota = __('Autorizada por :nombre, quien la emitió (confirmó su contraseña)', ['nombre' => $request->user()->name]);
+        }
+
         $giftCard->update(['approved_by' => $request->user()->id, 'approved_at' => now()]);
-        if ($giftCard->activar($request->user()->id, __('Autorizada por :nombre', ['nombre' => $request->user()->name]))) {
+        if ($giftCard->activar($request->user()->id, $nota)) {
             TarjetasRegalo::enviar($giftCard->fresh());
         }
 
@@ -208,6 +213,11 @@ class GiftCardController extends Controller
         return $this->motivoNoAutoriza($user, $card) === null;
     }
 
+    /**
+     * Quien emitió la tarjeta en el admin puede autorizarla confirmando su contraseña, salvo que
+     * sea para él mismo: en ese caso la autoriza otra persona. Las que vienen de una compra
+     * (quien la compró confirmó su propio pago) siguen necesitando a otra persona.
+     */
     private function motivoNoAutoriza($user, GiftCard $card): ?string
     {
         if ($card->status !== GiftCard::PENDIENTE_AUTORIZACION) {
@@ -216,7 +226,44 @@ class GiftCardController extends Controller
         if (!$user->can(self::PERMISO_AUTORIZAR)) {
             return __('Solo un gerente, administrador o superusuario puede autorizar tarjetas de regalo.');
         }
+        if (GiftCard::mismoCorreo($card->recipient_email, $user->email) && $this->laEmitio($user, $card)) {
+            return __('Esta tarjeta es para ti: la tiene que autorizar otra persona autorizada (gerente, administrador o superusuario).');
+        }
+        if ($this->pideContrasena($user, $card)) {
+            return null;
+        }
 
         return $card->conflictoCon($user);
+    }
+
+    private function laEmitio($user, GiftCard $card): bool
+    {
+        return $card->issued_by !== null && (int) $card->issued_by === (int) $user->id;
+    }
+
+    /** Emitida por este usuario en el admin para otra persona: la puede autorizar él con su contraseña */
+    private function pideContrasena($user, GiftCard $card): bool
+    {
+        return $this->laEmitio($user, $card)
+            && $card->source === GiftCard::ADMIN
+            && ($card->purchaser_id === null || (int) $card->purchaser_id !== (int) $user->id)
+            && !GiftCard::mismoCorreo($card->recipient_email, $user->email);
+    }
+
+    /** Confirma que quien autoriza es quien inició sesión: pide su contraseña (5 intentos cada 5 minutos) */
+    private function verificarContrasena(Request $request): void
+    {
+        $llave = 'autorizar-tarjeta:' . $request->user()->id;
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($llave, 5)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'password' => __('Demasiados intentos. Espera :min minutos e inténtalo de nuevo.', ['min' => ceil(\Illuminate\Support\Facades\RateLimiter::availableIn($llave) / 60)]),
+            ]);
+        }
+        $request->validate(['password' => ['required', 'string']], ['password.required' => __('Escribe tu contraseña para confirmar que eres tú.')]);
+        if (!\Illuminate\Support\Facades\Hash::check($request->input('password'), $request->user()->password)) {
+            \Illuminate\Support\Facades\RateLimiter::hit($llave, 300);
+            throw \Illuminate\Validation\ValidationException::withMessages(['password' => __('La contraseña no es correcta.')]);
+        }
+        \Illuminate\Support\Facades\RateLimiter::clear($llave);
     }
 }

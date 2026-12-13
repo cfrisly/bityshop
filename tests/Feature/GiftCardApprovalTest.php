@@ -65,18 +65,14 @@ class GiftCardApprovalTest extends TestCase
 
     #[Test]
     #[DataProvider('roles')]
-    public function quien_emite_no_puede_autorizar_ni_rechazar_y_otro_usuario_si(string $rol)
+    public function otra_persona_la_autoriza_sin_contrasena(string $rol)
     {
         $emisor = $this->usuario('emisor@example.com', $rol);
         $otro = $this->usuario('otro@example.com', $rol);
         $this->emitir($emisor)->assertRedirect();
         $card = GiftCard::firstOrFail();
 
-        $this->actingAs($emisor)->get(route('tienda.admin.gift-card.show', $card))->assertOk()->assertDontSee('Autorizar y enviar');
-        $this->actingAs($emisor)->post(route('tienda.admin.gift-card.approve', $card))->assertForbidden();
-        $this->actingAs($emisor)->post(route('tienda.admin.gift-card.reject', $card), ['rejection_reason' => 'no procede'])->assertForbidden();
-        $this->assertSame(GiftCard::PENDIENTE_AUTORIZACION, $card->fresh()->status);
-
+        $this->actingAs($otro)->get(route('tienda.admin.gift-card.show', $card))->assertOk()->assertSee('Autorizar y enviar')->assertDontSee('password-autorizar');
         $this->actingAs($otro)->post(route('tienda.admin.gift-card.approve', $card))->assertRedirect();
         $this->assertTrue($card->fresh()->sePuedeUsar());
         $this->assertSame($otro->id, (int) $card->fresh()->approved_by);
@@ -84,11 +80,59 @@ class GiftCardApprovalTest extends TestCase
 
     #[Test]
     #[DataProvider('roles')]
-    public function no_se_puede_emitir_una_tarjeta_para_uno_mismo(string $rol)
+    public function quien_emite_para_otra_persona_la_autoriza_con_su_contrasena(string $rol)
     {
         $emisor = $this->usuario('emisor@example.com', $rol);
-        $this->emitir($emisor, ' EMISOR@example.com ')->assertSessionHasErrors('recipient_email');
-        $this->assertSame(0, GiftCard::count());
+        $this->emitir($emisor)->assertRedirect();
+        $card = GiftCard::firstOrFail();
+        $show = route('tienda.admin.gift-card.show', $card);
+
+        $this->actingAs($emisor)->get($show)->assertOk()->assertSee('Autorizar y enviar')->assertSee('password-autorizar', false);
+
+        // Sin contraseña o con una equivocada no se autoriza ni se envía nada
+        $this->from($show)->post(route('tienda.admin.gift-card.approve', $card))->assertRedirect($show)->assertSessionHasErrors('password');
+        $this->from($show)->post(route('tienda.admin.gift-card.approve', $card), ['password' => 'otra-cosa'])->assertRedirect($show)->assertSessionHasErrors('password');
+        $this->assertSame(GiftCard::PENDIENTE_AUTORIZACION, $card->fresh()->status);
+
+        $this->from($show)->post(route('tienda.admin.gift-card.approve', $card), ['password' => 'secreta123'])->assertRedirect($show)->assertSessionHasNoErrors();
+        $card->refresh();
+        $this->assertTrue($card->sePuedeUsar());
+        $this->assertSame($emisor->id, (int) $card->approved_by);
+        $this->assertStringContainsString('confirmó su contraseña', $card->transactions()->latest('id')->first()->note);
+    }
+
+    #[Test]
+    public function demasiados_intentos_de_contrasena_se_bloquean_un_rato()
+    {
+        $emisor = $this->usuario('emisor@example.com', 'admin');
+        $this->emitir($emisor)->assertRedirect();
+        $card = GiftCard::firstOrFail();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->actingAs($emisor)->post(route('tienda.admin.gift-card.approve', $card), ['password' => 'mal' . $i])->assertSessionHasErrors('password');
+        }
+        // Ni la contraseña correcta pasa mientras dura el bloqueo
+        $this->actingAs($emisor)->post(route('tienda.admin.gift-card.approve', $card), ['password' => 'secreta123'])->assertSessionHasErrors('password');
+        $this->assertSame(GiftCard::PENDIENTE_AUTORIZACION, $card->fresh()->status);
+    }
+
+    #[Test]
+    #[DataProvider('roles')]
+    public function una_tarjeta_para_uno_mismo_la_tiene_que_autorizar_otra_persona(string $rol)
+    {
+        $emisor = $this->usuario('emisor@example.com', $rol);
+        $otro = $this->usuario('otro@example.com', $rol);
+        $this->emitir($emisor, 'EMISOR@example.com')->assertRedirect()->assertSessionHasNoErrors();
+        $card = GiftCard::firstOrFail();
+        $this->assertSame(GiftCard::PENDIENTE_AUTORIZACION, $card->status);
+
+        // Ni con su contraseña: es para él
+        $this->actingAs($emisor)->get(route('tienda.admin.gift-card.show', $card))->assertOk()->assertDontSee('Autorizar y enviar')->assertSee('Esta tarjeta es para ti');
+        $this->actingAs($emisor)->post(route('tienda.admin.gift-card.approve', $card), ['password' => 'secreta123'])->assertForbidden();
+        $this->assertSame(GiftCard::PENDIENTE_AUTORIZACION, $card->fresh()->status);
+
+        $this->actingAs($otro)->post(route('tienda.admin.gift-card.approve', $card))->assertRedirect();
+        $this->assertSame($otro->id, (int) $card->fresh()->approved_by);
     }
 
     #[Test]
@@ -102,7 +146,9 @@ class GiftCardApprovalTest extends TestCase
             $card = GiftCard::latest('id')->firstOrFail();
             Notification::assertSentTo($recibe, TarjetaPendienteAutorizacion::class);
 
-            $this->actingAs($emite)->post(route('tienda.admin.gift-card.approve', $card))->assertForbidden();
+            // Sin su contraseña, quien la emitió no la autoriza
+            $this->actingAs($emite)->post(route('tienda.admin.gift-card.approve', $card))->assertSessionHasErrors('password');
+            $this->assertSame(GiftCard::PENDIENTE_AUTORIZACION, $card->fresh()->status);
             $this->actingAs($recibe)->post(route('tienda.admin.gift-card.approve', $card))->assertRedirect();
             $this->assertTrue($card->fresh()->sePuedeUsar());
             $this->assertSame($recibe->id, (int) $card->fresh()->approved_by);
@@ -175,13 +221,13 @@ class GiftCardApprovalTest extends TestCase
     }
 
     #[Test]
-    public function al_emitir_se_puede_elegir_a_otro_usuario_registrado_pero_no_a_uno_mismo()
+    public function al_emitir_se_puede_elegir_a_cualquier_usuario_registrado_incluido_uno_mismo()
     {
         $this->usuario('cliente@example.com');
         $super = $this->usuario('super@example.com', Superusuario::ROL);
         $this->actingAs($super)->get(route('tienda.admin.gift-card.create'))->assertOk()
             ->assertSee('value="cliente@example.com"', false)
-            ->assertDontSee('value="super@example.com"', false);
+            ->assertSee('value="super@example.com"', false);
 
         $this->emitir($super, 'cliente@example.com')->assertRedirect();
         $this->assertSame('cliente@example.com', GiftCard::firstOrFail()->recipient_email);
