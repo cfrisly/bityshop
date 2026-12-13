@@ -9,24 +9,9 @@
     $cobro = $historial->where('etapa', Entregas::ENTREGADO)->last();
     $liquidacion = $historial->where('etapa', Entregas::LIQUIDADO)->last();
     $q = fn ($n) => 'Q' . number_format((float) $n, 2);
-    $pasos = $etapa === Entregas::CANCELADO ? [Entregas::RECIBIDO, Entregas::CANCELADO]
-        : ($etapa === Entregas::NO_ENTREGADO ? [Entregas::RECIBIDO, Entregas::PREPARANDO, Entregas::EN_RUTA, Entregas::NO_ENTREGADO] : Entregas::LINEA);
-    $orden = array_flip($pasos);
-    $actual = $orden[$etapa === Entregas::LIQUIDADO ? Entregas::ENTREGADO : $etapa] ?? 0;
     $mensajeriaSugerida = $envio?->mensajeria ?? $r['metodoEnvio']?->carrier?->name ?? '';
 @endphp
 <style>
-    .ent-linea { display: flex; gap: 0; margin: .25rem 0 1rem; }
-    .ent-paso { flex: 1; text-align: center; position: relative; font-size: .8rem; color: #8ea1a4; }
-    .ent-paso::before { content: ''; position: absolute; top: 17px; left: -50%; width: 100%; height: 3px; background: #e3e8ec; z-index: 0; }
-    .ent-paso:first-child::before { display: none; }
-    .ent-paso .ent-bola { position: relative; z-index: 1; width: 36px; height: 36px; border-radius: 50%; margin: 0 auto .3rem; display: flex; align-items: center; justify-content: center; background: #eef1f2; font-size: 1rem; border: 3px solid #fff; }
-    .ent-paso.hecho { color: #16202d; font-weight: 600; }
-    .ent-paso.hecho::before { background: #29c79c; }
-    .ent-paso.hecho .ent-bola { background: #d4f4eb; }
-    .ent-paso.actual .ent-bola { background: #385170; box-shadow: 0 0 0 4px rgba(56,81,112,.18); }
-    .ent-paso.alerta .ent-bola { background: #fff3cd; }
-    .ent-paso.cancelado .ent-bola { background: #fde0df; }
     .ent-cobro { border-radius: 12px; padding: .9rem 1rem; background: #f6f8f9; }
     .ent-cobro.pendiente { background: #fff8e6; border: 1px solid #f6d58a; }
     .ent-cobro table td { padding: .15rem 0; }
@@ -45,14 +30,7 @@
         @error('entrega') <div class="alert alert-danger">{{ $message }}</div> @enderror
         <div class="row"><div class="col-lg-5 ent-acciones">@include('admin.entregas._acciones')</div></div>
     @else
-        <div class="ent-linea" aria-label="{{ __('Seguimiento') }}">
-            @foreach($pasos as $i => $p)
-                <div @class(['ent-paso', 'hecho' => $i <= $actual, 'actual' => $i === $actual, 'alerta' => $p === Entregas::NO_ENTREGADO, 'cancelado' => $p === Entregas::CANCELADO])>
-                    <div class="ent-bola">{{ Entregas::icono($p) }}</div>
-                    {{ Entregas::nombre($p) }}
-                </div>
-            @endforeach
-        </div>
+        @include('entregas._linea')
 
         @error('entrega') <div class="alert alert-danger">{{ $message }}</div> @enderror
         <p class="small text-muted mb-3">ⓘ {{ __('El pedido avanza en orden: solo aparecen los botones del siguiente paso. El estado del pedido se actualiza solo.') }}</p>

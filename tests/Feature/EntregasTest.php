@@ -103,7 +103,11 @@ class EntregasTest extends TestCase
             return $notifiable->routes['mail'] === 'cliente@example.com' && str_contains($texto, 'Q225.00') && str_contains($texto, 'GT-123');
         });
         $this->actingAs($cliente)->get(route('home', ['section' => 'orders']))->assertOk()
-            ->assertSee('En ruta')->assertSee('Lo lleva Guatex')->assertSee('Total a pagar: Q225.00');
+            ->assertSee('En ruta')->assertSee('Lo lleva Guatex')->assertSee('Total a pagar: Q225.00')
+            // La misma línea de pasos que en el admin, con «En ruta» como paso actual
+            ->assertSee('class="ent-linea"', false)
+            ->assertSeeInOrder(['Pedido recibido', 'Preparando', 'En ruta', 'Entregado'])
+            ->assertSee('ent-paso hecho actual', false);
 
         // Cobró otra cantidad sin explicar → no se acepta
         $this->actingAs($encargado);

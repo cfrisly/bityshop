@@ -5,30 +5,10 @@
     $etapaEnt = Entregas::etapa($order, $historialEnt);
     $resEnt = Entregas::resumen($order);
     $envioEnt = Entregas::envioActual($historialEnt);
-    $pasosEnt = $etapaEnt === Entregas::NO_ENTREGADO ? [Entregas::RECIBIDO, Entregas::PREPARANDO, Entregas::EN_RUTA, Entregas::NO_ENTREGADO] : Entregas::LINEA;
-    $actualEnt = array_flip($pasosEnt)[$etapaEnt === Entregas::LIQUIDADO ? Entregas::ENTREGADO : $etapaEnt] ?? 0;
 @endphp
-@if(Entregas::requiereEnvio($order) && $etapaEnt !== Entregas::CANCELADO)
+@if(Entregas::requiereEnvio($order))
     <div class="px-3 pt-3 seg-pedido">
-        <style>
-            .seg-linea { display: flex; margin-bottom: .75rem; }
-            .seg-paso { flex: 1; text-align: center; position: relative; font-size: .78rem; color: #8a9499; }
-            .seg-paso::before { content: ''; position: absolute; top: 14px; left: -50%; width: 100%; height: 3px; background: #e5e9ec; }
-            .seg-paso:first-child::before { display: none; }
-            .seg-bola { position: relative; width: 30px; height: 30px; border-radius: 50%; margin: 0 auto .25rem; background: #eef1f3; display: flex; align-items: center; justify-content: center; font-size: .9rem; border: 3px solid #fff; }
-            .seg-paso.hecho { color: #1d2a33; font-weight: 600; }
-            .seg-paso.hecho::before { background: #12808c; }
-            .seg-paso.hecho .seg-bola { background: #d8f0f2; }
-            .seg-paso.actual .seg-bola { background: #12808c; box-shadow: 0 0 0 4px rgba(18,128,140,.2); }
-        </style>
-        <div class="seg-linea" aria-label="{{ __('Seguimiento del pedido') }}">
-            @foreach($pasosEnt as $i => $p)
-                <div @class(['seg-paso', 'hecho' => $i <= $actualEnt, 'actual' => $i === $actualEnt])>
-                    <div class="seg-bola">{{ Entregas::icono($p) }}</div>
-                    {{ Entregas::nombre($p) }}
-                </div>
-            @endforeach
-        </div>
+        @include('entregas._linea', ['etapa' => $etapaEnt])
 
         @if($envioEnt && in_array($etapaEnt, [Entregas::EN_RUTA, Entregas::NO_ENTREGADO], true))
             <div class="small mb-2">
