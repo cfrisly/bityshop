@@ -121,7 +121,7 @@
                                            placeholder="{{ __('Mensajería o repartidor (ej. Guatex)') }}" value="{{ $abierto ? old('mensajeria') : $mensajeriaSugerida }}">
                                     @if($abierto) @error('mensajeria') <div class="invalid-feedback">{{ $message }}</div> @enderror @endif
                                 </div>
-                                <div class="col-7"><input name="guia" class="form-control form-control-sm" maxlength="100" placeholder="{{ __('No. de guía (opcional)') }}" value="{{ $abierto ? old('guia') : '' }}"></div>
+                                <div class="col-7"><input name="guia" class="form-control form-control-sm" maxlength="100" placeholder="{{ __('No. de guía (opcional)') }}" value="{{ $abierto ? old('guia') : ($envio?->guia ?? '') }}"></div>
                                 <div class="col-5"><input type="date" name="fecha_estimada" class="form-control form-control-sm @if($abierto) @error('fecha_estimada') is-invalid @enderror @endif" min="{{ now()->format('Y-m-d') }}" title="{{ __('Fecha estimada de entrega (opcional)') }}" value="{{ $abierto ? old('fecha_estimada') : '' }}"></div>
                             </div>
                         @elseif($accion === Entregas::ENTREGADO && $r['aCobrar'] > 0)
